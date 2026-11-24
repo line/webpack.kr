@@ -1,0 +1,501 @@
+---
+title: Minification
+description: webpack의 기본 JavaScript, CSS, HTML, SVG, JSON 압축 방식과 각 압축기를 조정하는 옵션을 변환 전후 예제로 알아봅니다.
+sort: 28.5
+contributors:
+  - alexander-akait
+---
+
+프로덕션 빌드는 별도의 플러그인을 설치하지 않아도 webpack이 출력하는 각 애셋 타입을 압축합니다. 이 가이드에서는 각 압축기가 실제 코드를 어떻게 바꾸는지와 조정 방법을 설명합니다. 전체 옵션은 [`optimization.minimize`](/configuration/optimization/#optimizationminimize)를 참고하세요.
+
+| 애셋       | 기본 압축 여부 | 설정 옵션                                                                            | 지원 버전                 |
+| ---------- | -------------- | ------------------------------------------------------------------------------------ | ------------------------- |
+| JavaScript | 예             | [`minimize.javascript`](/configuration/optimization/#optimizationminimizejavascript) | 모든 버전                 |
+| CSS        | 예             | [`minimize.css`](/configuration/optimization/#optimizationminimizecss)               | <Badge text="5.110.0+" /> |
+| HTML       | 예             | [`minimize.html`](/configuration/optimization/#optimizationminimizehtml)             | <Badge text="5.110.0+" /> |
+| JSON       | 직접 활성화    | [`minimize.json`](/configuration/optimization/#optimizationminimizejson)             | <Badge text="5.112.0+" /> |
+| SVG 및 XML | 직접 활성화    | [`minimize.xml`](/configuration/optimization/#optimizationminimizexml)               | <Badge text="5.112.0+" /> |
+
+"기본"은 [`optimization.minimize`](/configuration/optimization/#optimizationminimize)가 활성화된 경우를 의미하며, `mode: "production"`에서는 활성화됩니다. [`experiments.futureDefaults`](/configuration/experiments/#experimentsfuturedefaults)를 사용하면 JSON과 SVG 압축도 기본적으로 활성화됩니다.
+
+**webpack.config.js**
+
+```js
+export default {
+  mode: "production",
+  optimization: {
+    minimize: {
+      // 각 키는 압축기 하나를 설정하며, `false`는 해당 압축기를 비활성화합니다.
+      javascript: { compress: { passes: 2 } },
+      css: {},
+      html: {},
+      json: true,
+      xml: {},
+    },
+  },
+};
+```
+
+모든 압축기는 하나의 worker 풀에서 실행되므로 CSS, HTML, SVG 압축을 추가해도 별도의 플러그인 설정이나 스레드가 필요하지 않습니다. [`optimization.minimizer`](/configuration/optimization/#optimizationminimizer) 또는 `plugins`에 일부 파일을 처리하는 `minimizer-webpack-plugin` 계열 압축기(`.css`용 `css-minimizer-webpack-plugin`, `.html`용 `html-minimizer-webpack-plugin` 등)가 이미 있으면 webpack은 해당 애셋의 처리를 맡기므로 기존 설정이 그대로 동작합니다.
+
+## JavaScript
+
+JavaScript는 [terser](https://terser.org/) 옵션으로 압축하고 이름을 줄이며, 기본값은 `{ compress: { passes: 2 } }`입니다. 가장 흔한 설정 목적은 개발 전용 코드를 제거하는 것입니다.
+
+**src/index.js**
+
+```js
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+export function area(width, height) {
+  console.log("area", width, height);
+  assert(width > 0, "width");
+  if (DEBUG) {
+    console.debug("debug build");
+  }
+  return width * height;
+}
+
+globalThis.area = area;
+```
+
+**webpack.config.js**
+
+```js
+export default {
+  mode: "production",
+  optimization: {
+    minimize: {
+      javascript: {
+        compress: {
+          // console.* 호출을 제거합니다.
+          drop_console: true,
+          // assert()에 사이드 이펙트가 없다고 간주하여 사용하지 않는 호출을 제거합니다.
+          pure_funcs: ["assert"],
+          // DEBUG를 상수로 대체하고 실행되지 않는 분기를 제거합니다.
+          global_defs: { DEBUG: false },
+        },
+      },
+    },
+  },
+};
+```
+
+**dist/main.js**
+
+```text
+(()=>{"use strict";globalThis.area=function(r,t){return r*t}})();
+```
+
+### Built-in JavaScript minifier
+
+<Badge text="5.112.0+" />
+
+[`experiments.futureDefaults`](/configuration/experiments/#experimentsfuturedefaults)를 사용하면 webpack은 자체 terser 호환 압축기로 JavaScript를 압축합니다. 같은 설정이 변경 없이 동작하며, 위 예제의 결과는 다음과 같습니다.
+
+```text
+globalThis.area=function(e,i){return e*i};
+```
+
+<Badge text="5.113.0+" />
+
+옵션 이름을 camelCase로 쓸 수도 있습니다. terser의 snake_case 이름도 계속 허용하며, terser가 압축할 때는 webpack이 camelCase 이름을 terser에 맞게 변환합니다.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      javascript: {
+        compress: {
+          dropConsole: true,
+          pureFuncs: ["assert"],
+          globalDefs: { DEBUG: false },
+        },
+        mangle: { keepClassnames: true },
+      },
+    },
+  },
+};
+```
+
+## CSS
+
+<Badge text="5.110.0+" />
+
+CSS 압축기는 `css-minimizer-webpack-plugin`과 cssnano를 대체합니다. 스타일시트의 의미를 유지하는 모든 변환은 기본적으로 활성화됩니다.
+
+**src/card.css**
+
+```css
+/*! Copyright Acme */
+/* 일반 주석 */
+.card {
+  margin-top: 10px;
+  margin-right: 20px;
+  margin-bottom: 10px;
+  margin-left: 20px;
+  color: #ff0000;
+  background-color: rgb(255, 255, 255);
+  width: calc(100% - (2 * 16px));
+  transition: opacity 0.3s ease;
+  font-weight: bold;
+}
+.title {
+  color: red;
+}
+.subtitle {
+  color: red;
+}
+```
+
+**dist/main.css**
+
+```text
+.card{color:red;background-color:#fff;width:calc(100% - 32px);margin:10px 20px;font-weight:700;transition:opacity.3s}.subtitle,.title{color:red}/*! For license information please see main.css.LICENSE.txt */
+```
+
+변경 내용은 다음과 같습니다.
+
+- 네 개의 `margin-*` 개별 속성을 하나의 `margin` 단축 속성으로 합쳤습니다(`mergeLonghands`).
+- `#ff0000`을 `red`로, `rgb(255, 255, 255)`를 `#fff`로, `bold`를 `700`으로 바꿨습니다(`shortenColors`, `shortenValues`).
+- `calc(100% - (2 * 16px))`를 가능한 범위까지 계산했습니다(`reduceFunctions`).
+- 기본 타이밍 함수인 `ease`를 생략하고 `0.3s`를 `.3s`로 바꿨습니다(`shortenValues`, `shortenNumbers`).
+- 같은 블록을 출력하는 `.title`과 `.subtitle`을 합쳤습니다(`mergeRules`).
+- 일반 주석을 제거하고 `/*!` 법적 고지 주석을 `main.css.LICENSE.txt`로 옮겼습니다([라이선스 주석](#license-comments)).
+
+기본 동작의 다른 예제는 다음과 같습니다.
+
+| 입력                                                        | 출력                                          |
+| ----------------------------------------------------------- | --------------------------------------------- |
+| `font: 16px/1 serif; line-height: 1.5`                      | `font:16px/1.5 serif`                         |
+| `font-family: "Helvetica Neue", "Arial", sans-serif`        | `font-family:Helvetica Neue,Arial,sans-serif` |
+| `border: medium none currentcolor`                          | `border:none`                                 |
+| `transition: all 0s ease 0s`                                | `transition:all`                              |
+| `flex: 1 1 0%`                                              | `flex:1`                                      |
+| `linear-gradient(to bottom, #fff 0%, #000 100%)`            | `linear-gradient(#fff 0%,#000)`               |
+| `radial-gradient(circle at center, red 0%, blue 100%)`      | `radial-gradient(circle,red 0%,blue)`         |
+| `.a{color:red} .b{color:blue} .a{color:red}`                | `.b{color:blue}.a{color:red}`                 |
+| `@layer base{.a{…}} @layer theme{.b{…}} @layer base{.c{…}}` | `@layer base{.a{…}.c{…}}@layer theme{.b{…}}`  |
+
+선언도 프로퍼티 계열별로 일정한 순서로 출력합니다(`reorderDeclarations`, <Badge text="5.112.0+" />). 따라서 같은 프로퍼티를 설정하는 블록의 형태가 같아지고, 더 잘 압축되며, 합칠 수 있습니다.
+
+```css
+.a {
+  color: red;
+  display: flex;
+  margin: 0;
+  position: relative;
+}
+.b {
+  position: relative;
+  margin: 0;
+  display: flex;
+  color: red;
+}
+```
+
+다음과 같이 바뀝니다.
+
+```text
+.a,.b{color:red;margin:0;display:flex;position:relative}
+```
+
+압축기는 browserslist 타깃에 맞춰 벤더 접두사를 추가하고, 최신 구문을 변환하고, 불필요한 폴백을 제거하기도 합니다. [CSS Browser Targets](/guides/css-browser-targets/)를 참고하세요.
+
+### Opt-in CSS transforms
+
+다음 옵션은 스크립트로 읽을 수 있는 값을 바꾸거나 캐스케이드 순서를 변경하므로 기본적으로 비활성화되어 있습니다.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      css: {
+        // `--space: calc( 2 * 8px )` → `--space:16px`
+        rewriteCustomProperties: true,
+        // `width: 16px` → `width:1pc`
+        convertLengthUnits: true,
+        // `.a{color:red}.b{margin:0}.c{color:red}` → `.a,.c{color:red}.b{margin:0}`
+        mergeDistantRules: true,
+      },
+    },
+  },
+};
+```
+
+`rewriteCustomProperties`가 없으면 커스텀 프로퍼티 값은 앞뒤 공백만 제거합니다(`--color: #FF0000` → `--color:#FF0000`). `getComputedStyle()`이 값을 작성된 그대로 반환하기 때문입니다.
+
+### Removing unused classes
+
+[`unusedSymbols`](/configuration/optimization/#optimizationminimizecss)는 커버리지 보고서나 콘텐츠 검사 등을 통해 사용되지 않는다고 확인한 클래스, ID, `@keyframes`, 커스텀 프로퍼티를 제거합니다.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      css: {
+        unusedSymbols: ["unused", "gone", "fade", "--unused"],
+      },
+    },
+  },
+};
+```
+
+```text
+.used{color:red}
+.unused{color:blue}
+#gone{margin:0}
+@keyframes fade{to{opacity:0}}
+:root{--unused:1px}
+```
+
+다음과 같이 바뀝니다.
+
+```text
+.used{color:red}
+```
+
+## HTML
+
+<Badge text="5.110.0+" />
+
+HTML 압축기는 `html-minimizer-webpack-plugin`을 대체합니다. 기본적으로 문서의 DOM을 정확히 유지하며, 스크립트나 선택자에서 차이를 감지할 수 있는 모든 변환은 직접 활성화해야 합니다. 인라인 스타일시트와 `style` 속성은 CSS 압축기를 거치고, 이벤트 핸들러 속성과 `<iframe srcdoc>` 문서는 내부 코드에 맞춰 압축하며, 인라인 `<script>` 본문은 JavaScript로 번들링합니다.
+
+**src/index.html**
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Demo</title>
+    <!-- build: 2026-11-19 -->
+    <style>
+      .hero {
+        margin-top: 0px;
+        color: #ff0000;
+      }
+    </style>
+  </head>
+  <body>
+    <form action=" /search " method="GET">
+      <input type="text" name="q" disabled="disabled" class="  field   big " />
+      <button type="submit" onclick="  return   validate( this.form ) ;  ">
+        Search
+      </button>
+    </form>
+    <p style="color: #ffffff; margin: 0px">Hello <b>world</b></p>
+    <iframe srcdoc="<p   class='x'>  inner  </p>"></iframe>
+  </body>
+</html>
+```
+
+기본 설정은 주석을 제거하고, `<style>`, `style=""`, `onclick`, `srcdoc` 내용을 압축하며, 불필요한 속성 따옴표와 `action` URL 앞뒤 및 `class` 내부의 공백을 제거하고, `disabled="disabled"`를 `disabled`로 줄이고, `GET`을 소문자로 바꾸고, 파서가 추론하는 태그를 생략합니다. 압축기가 확인할 수 없는 `white-space` 규칙에 따라 렌더링될 수 있으므로 텍스트의 공백은 유지합니다.
+
+```html
+<!doctype html><html lang=en><head><meta charset=utf-8><title>Demo</title><style>.hero{color:red;margin-top:0}</style></head><body>
+    <form action=/search method=get>
+      <input type=text name=q disabled class="field big">
+      <button type=submit onclick="return validate(this.form)">
+        Search
+      </button>
+    </form>
+    <p style=color:#fff;margin:0>Hello <b>world</b></p>
+    <iframe srcdoc="<p class=x>  inner  "></iframe>
+
+
+</body></html>
+```
+
+DOM에서 읽는 값에 의존하는 코드가 없다는 것을 확인한 경우 해당 값을 바꾸는 변환을 활성화하세요.
+
+```js
+export default {
+  mode: "production",
+  optimization: {
+    minimize: {
+      html: {
+        // 연속 공백을 축소하고 블록 경계의 공백을 제거합니다.
+        collapseWhitespace: "smart",
+        // 파서가 추론할 수 있으면 <html>, <head>, <body>를 생략합니다.
+        removeImpliedTags: "all",
+        // 기본값으로 설정된 속성(<input>의 type="text" 등)을 제거합니다.
+        removeRedundantAttributes: "smart",
+        // gzip 압축률이 높아지도록 속성과 클래스 목록을 일정한 순서로 정렬합니다.
+        sortAttributes: true,
+        sortTokenLists: true,
+        // 인접한 <style> 요소를 하나로 합칩니다.
+        mergeStyles: true,
+      },
+    },
+  },
+};
+```
+
+이 옵션들을 사용하면 같은 페이지가 다음과 같이 바뀝니다.
+
+```html
+<!doctype html><html lang=en><meta charset=utf-8><title>Demo</title><style>.hero{color:red;margin-top:0}</style><form action=/search method=get><input type=text class="big field" disabled name=q> <button type=submit onclick="return validate(this.form)"> Search </button></form><p style=color:#fff;margin:0>Hello <b>world</b></p> <iframe srcdoc="<p class=x>inner"></iframe>
+```
+
+모든 HTML 압축기 옵션과 일부 옵션을 직접 활성화해야 하는 이유는 [Native HTML](/guides/native-html/#minification)을 참고하세요.
+
+## SVG and XML
+
+<Badge text="5.112.0+" />
+
+`minimize.xml`에 객체를 지정하여 SVG 압축기를 활성화하세요. 출력되는 `.svg` 및 `.xml` 파일([애셋 모듈](/guides/asset-modules/)로 가져오는 아이콘, CSS나 HTML에서 참조하는 이미지)과 SVG `data:` URL을 압축하며, 일반적인 아이콘 처리 과정에서 `svgo-loader`와 `image-minimizer-webpack-plugin`을 대체합니다.
+
+**src/check.svg**
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generator: Sketch -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:sketch="http://www.bohemiancoding.com/sketch/ns" width="24.000" height="24.000" viewBox="0 0 24 24">
+  <title>Check</title>
+  <g fill="#FF0000">
+    <path d="M 4.000 12.000 L 9.000 17.000 L 20.000 6.000" stroke="#000000"/>
+  </g>
+</svg>
+```
+
+**webpack.config.js**
+
+```js
+export default {
+  mode: "production",
+  optimization: {
+    minimize: {
+      xml: {},
+    },
+  },
+};
+```
+
+<Badge text="5.113.0+" />
+
+기본 설정은 그림과 스크립트 또는 보조 기술이 읽을 수 있는 모든 내용을 유지하면서 숫자, 색상, 경로 데이터를 줄이고, 공백과 주석을 제거하고, 사용하지 않는 네임스페이스를 제거합니다.
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><title>Check</title><g fill="red"><path d="M4 12l5 5 11-11" stroke="#000"/></g></svg>
+```
+
+이미지로만 표시하는 아이콘에는 svgo 스타일의 정리 옵션을 활성화하세요.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      xml: {
+        // svgo처럼 도형 값을 소수점 셋째 자리까지 반올림합니다.
+        precision: 3,
+        // 아이콘이 박스 크기에 맞춰 조정되도록 합니다.
+        removeDimensions: true,
+        // 그룹을 축소하고 공유 속성을 자식으로 옮깁니다.
+        cleanupStructure: true,
+        // 아이콘에 접근 가능한 이름이 필요하지 않은 경우에만 사용합니다.
+        removeTitles: true,
+      },
+    },
+  },
+};
+```
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 12l5 5 11-11" stroke="#000" fill="red"/></svg>
+```
+
+HTML 페이지에 인라인으로 삽입된 `<svg>`도 `shortenNumbers`, `shortenPathData`, `removeMetadata` 옵션을 따릅니다. 변경 대상별로 분류한 모든 옵션은 [`optimization.minimize.xml`](/configuration/optimization/#optimizationminimizexml)을 참고하세요.
+
+## JSON
+
+<Badge text="5.112.0+" />
+
+`minimize.json: true`는 [애셋 모듈](/guides/asset-modules/)로 출력되거나 [`output.copy`](/configuration/output/#outputcopy)로 복사된 `.json` 및 `.webmanifest` 파일을 공백 없이 다시 직렬화합니다.
+
+```js
+export default {
+  module: {
+    rules: [{ test: /\.json$/, type: "asset/resource" }],
+  },
+  optimization: {
+    minimize: {
+      json: true,
+    },
+  },
+};
+```
+
+```json
+{
+  "name": "demo",
+  "items": [1, 2, 3]
+}
+```
+
+결과는 `{"name":"demo","items":[1,2,3]}`입니다. JavaScript에서 가져온 JSON은 번들의 일부로 함께 압축됩니다.
+
+## License comments
+
+<Badge text="5.112.0+" />
+
+법적 고지 주석(`/*! … */`, `<!--! … -->`, `@license` 또는 `@preserve`가 포함된 주석)은 JavaScript 압축기와 같은 방식으로 CSS 및 HTML 파일 옆의 `[file].LICENSE.txt`로 옮기고, 해당 파일을 가리키는 배너 주석 하나를 남깁니다.
+
+```css
+/*! Copyright Acme */
+.a {
+  color: red;
+}
+```
+
+**dist/main.css**
+
+```text
+.a{color:red}/*! For license information please see main.css.LICENSE.txt */
+```
+
+**dist/main.css.LICENSE.txt**
+
+```css
+/*! Copyright Acme */
+```
+
+`extractComments: false`로 설정하면 대신 스타일시트에 유지하며, 이때 어떤 주석을 유지할지는 `comments`가 결정합니다. 패턴이나 조건 함수를 전달하여 옮길 주석을 선택할 수도 있습니다.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      css: {
+        // CSS 파일에 /*! … */ 배너를 유지합니다.
+        extractComments: false,
+      },
+      html: {
+        // 라이선스를 언급하는 주석만 옮깁니다.
+        extractComments: /license/i,
+      },
+    },
+  },
+};
+```
+
+## Turning minimizers off
+
+애셋 타입 하나의 압축만 비활성화하고 나머지는 유지합니다.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      html: false,
+      css: false,
+    },
+  },
+};
+```
+
+`mode`가 압축 여부를 결정하는 경우처럼 압축을 활성화하지 않고 설정만 하려면 같은 객체를 받는 [`optimization.minimizeOptions`](/configuration/optimization/#optimizationminimizeoptions)를 사용하세요.
+
+W> [`optimization.minimizer`](/configuration/optimization/#optimizationminimizer)를 자체 플러그인으로 대체하면 내장 압축기가 교체되며 위 옵션은 더 이상 적용되지 않습니다. 플러그인과 함께 유지하려면 배열에 `"..."`를 추가하세요.

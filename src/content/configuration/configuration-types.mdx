@@ -137,3 +137,36 @@ config.parallelism = 1;
 
 export default config;
 ```
+
+### plugins
+
+<Badge text="5.112.0+" />
+
+설정 배열 자체에 지정한 플러그인은 각 자식 컴파일러가 아닌 모든 설정을 실행하는 `MultiCompiler`에 한 번 적용됩니다. 변경된 빌드를 보고하거나 모든 빌드가 끝난 후 출력을 업로드하는 등 전체 빌드와 관련된 작업에 사용하세요.
+
+- 타입: `(WebpackPluginInstance | ((compiler: MultiCompiler) => void))[]`
+
+**webpack.config.js**
+
+```js
+const config = [
+  { name: "client", entry: "./src/client.js" },
+  { name: "server", entry: "./src/server.js", target: "node" },
+];
+
+config.plugins = [
+  {
+    apply(multiCompiler) {
+      multiCompiler.hooks.done.tap("Report", (multiStats, changedCompilers) => {
+        console.log(
+          `rebuilt: ${changedCompilers.map((c) => c.name).join(", ")}`,
+        );
+      });
+    },
+  },
+];
+
+export default config;
+```
+
+이런 플러그인에서 탭할 수 있는 훅은 [`MultiCompiler` 훅](/api/node/#multicompiler-hooks)을 참고하세요.

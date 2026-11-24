@@ -809,6 +809,31 @@ export default {
 };
 ```
 
+#### module.parser.css.parseErrors
+
+<Badge text="5.113.0+" />
+
+스타일시트의 각 CSS 파싱 오류를 보고합니다([CSS Syntax Level 3](https://www.w3.org/TR/css-syntax-3/)에 정의된 오류). 닫히지 않은 문자열, 주석, 블록처럼 입력이 끝나 토큰이나 규칙이 중간에 끊기면 빌드 오류를 발생시키고, 잘못 놓인 `}`(`unexpected-right-curly-bracket`)나 문자열 내 줄 바꿈(`newline-in-string`)처럼 파서가 복구할 수 있는 오류는 빌드 경고를 발생시킵니다. 각 진단에는 `eof-in-string`, `eof-in-qualified-rule` 같은 코드가 이름으로 사용됩니다.
+
+- 타입: `boolean`
+- 기본값: `false`
+
+**webpack.config.js**
+
+```js
+export default {
+  module: {
+    parser: {
+      css: {
+        parseErrors: true,
+      },
+    },
+  },
+};
+```
+
+T> CI에서 활성화하면 브라우저가 조용히 복구하는 잘못된 CSS를 감지할 수 있습니다.
+
 ### module.parser.css.exportType
 
 CSS 콘텐츠를 내보내는 방법을 설정합니다.
@@ -1512,23 +1537,50 @@ TC39 [source phase imports](https://github.com/tc39/proposal-source-phase-import
 
 - Type: `boolean`
 
+#### module.parser.javascript.topLevelThis
+
+<Badge text="5.112.0+" />
+
+ES 모듈이 아닌 모듈(CommonJS 또는 일반 스크립트)에서 최상위 `this`가 참조하는 대상을 지정합니다.
+
+- 타입: `'exports' | 'global'`
+- 기본값: `'exports'`
+
+`'exports'`는 Node.js처럼 모듈의 exports 객체를 참조하도록 합니다. `'global'`은 일반적인 브라우저 스크립트처럼 전역 객체를 참조하도록 합니다. webpack은 이를 `globalThis`로 다시 작성하며, 타깃이 `globalThis`를 지원하지 않으면 자체 전역 참조를 사용합니다. `(function (root) { … })(this)` 형태로 작성된 레거시 스크립트에 사용하세요.
+
+```js
+export default {
+  module: {
+    rules: [
+      {
+        test: /\.js$/,
+        include: /legacy/,
+        type: "javascript/auto",
+        parser: { topLevelThis: "global" },
+      },
+    ],
+  },
+};
+```
+
 #### Syntax toggles
 
 각각은 하나의 모듈 구문 파싱을 켜거나 끕니다. `boolean` 값을 받으며, **모두 동일한 기본값을 가지지 않습니다** — 세 가지는 명시적으로 설정하기 전까지 비활성화되거나 경고를 표시합니다:
 
-| Option           | Syntax                                               | Default                                                                        |
-| ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `amd`            | AMD — `define()`, `require([...], cb)`               | 활성화                                                                         |
-| `browserify`     | browserify 전용 처리                                 | 활성화                                                                         |
-| `commonjs`       | CommonJS — `require()`, `module.exports`             | 활성화                                                                         |
-| `harmony`        | ECMAScript modules — `import` / `export`             | 활성화                                                                         |
-| `import`         | `import()`                                           | 활성화                                                                         |
-| `requireContext` | `require.context()`                                  | 활성화                                                                         |
-| `requireEnsure`  | `require.ensure()`                                   | 활성화                                                                         |
-| `requireInclude` | `require.include()`                                  | 활성화, 단 명시적으로 설정하지 않으면 deprecated 경고 표시                     |
-| `requireJs`      | RequireJS 전용 — `require.config`, `require.version` | `true`로 설정하지 않으면 **비활성화**                                          |
-| `system`         | System.js — `System.import`, `System.register`       | `true`로 설정하지 않으면 **비활성화**                                          |
-| `node`           | Node.js 내장 — `__dirname`, `__filename`, `global`   | [`node`](/configuration/node/)와 동일한 형식; `false`로 설정하면 처리 비활성화 |
+| 옵션             | 구문                                                                           | 기본값                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `amd`            | AMD — `define()`, `require([...], cb)`                                         | 활성화                                                                                  |
+| `browserify`     | browserify 전용 처리                                                           | 활성화                                                                                  |
+| `commonjs`       | CommonJS — `require()`, `module.exports`                                       | 활성화                                                                                  |
+| `esm`            | ECMAScript 모듈 — `import` / `export` (5.112.0+; `harmony`의 새 이름)          | 활성화                                                                                  |
+| `harmony`        | ECMAScript 모듈 — `import` / `export`; 더 이상 사용되지 않는 `esm`의 이전 이름 | 활성화                                                                                  |
+| `import`         | `import()`                                                                     | 활성화                                                                                  |
+| `requireContext` | `require.context()`                                                            | 활성화                                                                                  |
+| `requireEnsure`  | `require.ensure()`                                                             | 활성화                                                                                  |
+| `requireInclude` | `require.include()`                                                            | 활성화되며, 명시적으로 설정하지 않으면 더 이상 사용되지 않는다는 경고가 발생합니다.     |
+| `requireJs`      | RequireJS 전용 기능 — `require.config`, `require.version`                      | `true`로 설정하지 않으면 **비활성화**                                                   |
+| `system`         | System.js — `System.import`, `System.register`                                 | `true`로 설정하지 않으면 **비활성화**                                                   |
+| `node`           | Node.js 내장 기능 — `__dirname`, `__filename`, `global`                        | [`node`](/configuration/node/)와 같은 형식을 사용하며, `false`는 처리를 비활성화합니다. |
 
 **webpack.config.js**
 
@@ -1751,6 +1803,36 @@ HTML attribute(`<img src>`, `<link href>`, `<script src>`)에서 참조되는 as
 
 - Type: `UrlHintRule[]`
 
+#### module.parser.html.chunkName
+
+<Badge text="5.112.0+" />
+
+페이지의 `<script>`, `<link rel="stylesheet">`, `<link rel="modulepreload">`, preload/prefetch 링크, 인라인 스크립트 구간에서 생성하는 청크의 이름을 지정합니다. 태그 앞에 있는 `<!-- webpackChunkName: "name" -->` 주석이 이 옵션보다 우선합니다.
+
+- 타입: `string | ((data: { page: string, name: string, index: number, type: string }) => string)`
+
+문자열에는 다음 플레이스홀더를 사용할 수 있습니다.
+
+- `[page]` - 컨텍스트 기준 페이지의 상대 경로를 이스케이프한 값(`src/index.html`의 경우 `src-index`).
+- `[name]` - 태그가 참조하는 파일의 기본 이름. 인라인 본문은 빈 값입니다.
+- `[index]` - 페이지가 생성하는 청크 중 해당 태그의 위치. `0`부터 시작합니다.
+- `[type]` - `script`, `script-module`, `modulepreload`, `stylesheet`, `html`, `preload` 또는 `prefetch`.
+
+```js
+export default {
+  entry: "./src/index.html",
+  module: {
+    parser: {
+      html: {
+        chunkName: "[page]-[type]-[index]",
+      },
+    },
+  },
+};
+```
+
+이 옵션을 사용하면 스타일시트 하나와 스크립트 두 개가 있는 페이지는 `src-index-stylesheet-0.css`, `src-index-script-1.js`, `src-index-script-2.js`를 출력합니다.
+
 #### module.parser.html.template
 
 파서가 의존성을 추출하기 **전에** 원시 HTML 소스를 변환하여, 템플릿 언어(Handlebars, EJS, Eta 등)에서 생성된 URL이 여전히 발견되고 번들됩니다. 함수는 동기적으로 실행되며 파싱할 HTML 문자열을 반환해야 합니다.
@@ -1771,6 +1853,61 @@ export default {
           return source
             .replaceAll("{{title}}", "Hello world")
             .replaceAll("{{image}}", "./image.png");
+        },
+      },
+    },
+  },
+};
+```
+
+#### module.parser.html.parseErrors
+
+<Badge text="5.113.0+" />
+
+페이지의 각 HTML 파싱 오류를 [WHATWG](https://html.spec.whatwg.org/multipage/parsing.html#parse-errors) 또는 html5lib 이름(`eof-in-tag`, `missing-end-tag-name`, `missing-whitespace-between-attributes` 등)으로 보고합니다. 입력이 끝나 태그, 주석, doctype이 중간에 끊기면 빌드 오류를 발생시키고, 파서가 계속 읽을 수 있는 오류는 빌드 경고를 발생시킵니다.
+
+- 타입: `boolean`
+- 기본값: `false`
+
+```js
+export default {
+  module: {
+    parser: {
+      html: {
+        parseErrors: true,
+      },
+    },
+  },
+};
+```
+
+#### module.parser.html.cssModules
+
+<Badge text="5.113.0+" />
+
+페이지의 [CSS 모듈](/guides/native-html/#css-modules-in-html)(`<style module>` 본문과 CSS 모듈로 링크된 스타일시트)이 페이지의 마크업을 다시 작성하는 방식을 설정합니다.
+
+- 타입: `{ attributes?: Record<string, 'class' | 'id' | 'ids' | 'fragment' | 'url'> }`
+
+기본적으로 webpack은 `class`, `id`, `for`, `form`, `list`, `aria-*` ID 참조(`aria-labelledby`, `aria-describedby`, `aria-controls` 등), `popovertarget`, `commandfor`, `interestfor`, 같은 페이지 링크(`href="#id"`), SVG `href` / `xlink:href`, `url(#id)` 페인트 참조(`fill`, `clip-path`, `mask`, `filter` 등), SMIL `begin` / `end` 타이밍을 다시 작성합니다. `attributes`로 속성을 더 추가하고 각 값이 클래스나 ID를 지정하는 방식을 정의할 수 있습니다.
+
+- `class` - `class`와 같은 클래스 목록.
+- `id` - `id`와 같은 단일 ID.
+- `ids` - `aria-labelledby`처럼 공백으로 구분된 ID 목록.
+- `fragment` - `href`처럼 `#id`로 표현되는 같은 페이지 링크.
+- `url` - `fill`과 같은 `url(#id)` 참조.
+
+```js
+export default {
+  module: {
+    parser: {
+      html: {
+        cssModules: {
+          attributes: {
+            "data-target": "id",
+            "data-classes": "class",
+            "data-link": "fragment",
+          },
         },
       },
     },
@@ -1806,6 +1943,18 @@ export default {
   module: {
     noParse: (content) =>
       /jquery|lodash|src[\\/]vendor[\\/]somelib/.test(content),
+  },
+};
+```
+
+<Badge text="5.112.0+" />
+
+절대 경로가 아닌 문자열은 glob 패턴으로 해석됩니다. 상대 패턴은 깊이에 관계없이 일치합니다.
+
+```js
+export default {
+  module: {
+    noParse: ["**/vendor/*.min.js"],
   },
 };
 ```
@@ -3103,6 +3252,31 @@ export default {
             ],
           },
         }),
+      },
+    ],
+  },
+};
+```
+
+### UseEntry.sourceTest
+
+<Badge text="5.113.0+" />
+
+입력이 조건과 일치할 때만 로더를 실행합니다. 입력은 이 로더에 도달한 소스, 즉 파일 내용이나 로더 체인에서 뒤에 있는 로더의 출력이므로 처리가 필요 없는 파일의 작업을 건너뛸 수 있습니다. `test`와 같은 종류의 [조건](#condition)을 받습니다. 유효한 UTF-8 텍스트가 아닌 입력에는 항상 로더를 실행합니다.
+
+```js
+export default {
+  module: {
+    rules: [
+      {
+        test: /\.js$/,
+        use: [
+          {
+            loader: "babel-loader",
+            // 구형 타깃이 지원하지 않는 구문을 사용하는 파일만 트랜스파일합니다.
+            sourceTest: /\bclass\s|=>|\?\./,
+          },
+        ],
       },
     ],
   },

@@ -134,4 +134,29 @@ new webpack.DefinePlugin({
 });
 ```
 
-`BUILT_AT`의 값은 `'sample.txt'`가 파일 시스템에서 마지막으로 업데이트된 시간입니다. (예: `1597953013291`)
+`BUILT_AT`의 값은 파일 시스템에서 `'sample.txt'`가 마지막으로 업데이트된 시간(예: `1597953013291`)이 됩니다.
+
+<Badge text="5.112.0+" />
+
+값 함수는 `async`일 수 있습니다. webpack은 해당 값을 사용하는 모듈을 파싱하기 전에 이를 처리합니다.
+
+```js
+import fs from "node:fs/promises";
+import webpack from "webpack";
+
+const pkg = new URL("./package.json", import.meta.url);
+
+export default {
+  plugins: [
+    new webpack.DefinePlugin({
+      APP_VERSION: webpack.DefinePlugin.runtimeValue(
+        async () =>
+          JSON.stringify(JSON.parse(await fs.readFile(pkg, "utf8")).version),
+        { fileDependencies: [pkg.pathname] },
+      ),
+    }),
+  ],
+};
+```
+
+`async`로 선언하지 않았지만 promise를 반환하는 함수는 옵션에 `{ async: true }`가 필요합니다. 그렇지 않으면 promise를 오류로 처리합니다.

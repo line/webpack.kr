@@ -23,9 +23,9 @@ Webpack은 다음 항목을 자체적으로 처리합니다. 이 목록에 _없�
 - **JSON**
 - **이미지, 폰트, 미디어, 텍스트 파일** — `file-loader`, `url-loader`, `raw-loader`를 대체하는 [Asset Modules](/guides/asset-modules/)
 - **WebAssembly** — [`experiments.asyncWebAssembly`](/configuration/experiments/#experiments)
-- **CSS** — 안정화되었으며 기본적으로 활성화되는 [`experiments.css`](/configuration/experiments/#experimentscss). [지원 범위](/guides/native-css/#whats-built-in) 참고
-- **HTML** — 안정화되었으며 기본적으로 활성화되는 [`experiments.html`](/configuration/experiments/#experimentshtml). [지원 범위](/guides/native-html/#whats-built-in) 참고
-- **TypeScript** — 실험적인 [`experiments.typescript`](/configuration/experiments/#experimentstypescript). Node.js 22.6 이상에서 타입을 제거하지만 타입 검사나 JSX 처리는 하지 않음
+- **CSS** — [`experiments.css`](/configuration/experiments/#experimentscss), 안정화되었으며 기본적으로 활성화됩니다. [지원 범위](/guides/native-css/#whats-built-in)를 참고하세요.
+- **HTML** — [`experiments.html`](/configuration/experiments/#experimentshtml), 안정화되었으며 기본적으로 활성화됩니다. [지원 범위](/guides/native-html/#whats-built-in)를 참고하세요.
+- **TypeScript** — [`experiments.typescript`](/configuration/experiments/#experimentstypescript), 타입을 제거합니다(webpack 5.113.0 이전에는 Node.js 22.6 이상, 이후에는 지원하는 모든 Node.js에서 동작). 타입 검사나 JSX 처리는 하지 않습니다.
 
 Webpack은 그 밖의 항목을 전처리할 수 있도록 [loader](/concepts/loaders)를 지원합니다. 이를 통해 JavaScript 외의 모든 정적 리소스를 번들링할 수 있으며 Node.js로 자체 loader를 쉽게 작성할 수 있습니다.
 Loader는 webpack 기능을 확장하는 별도 패키지이며 더 넓은 생태계에서 관리됩니다.

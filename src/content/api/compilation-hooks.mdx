@@ -861,6 +861,27 @@ compilation.hooks.processAssets.tap({/** … */}, (assets) => {
 
 `context`는 `chunkGraph`, `moduleGraph`, `runtimeTemplate`, `codeGenerationResults`를 담고 있는 `ChunkHashContext`입니다.
 
+## chunkHashDependencies
+
+<Badge text="5.113.0+" />
+
+`SyncHook`
+
+청크 ID가 할당된 후 각 청크에 대해 호출됩니다. 플러그인은 이 청크의 출력에 파일명이 포함되는 청크를 추가합니다. webpack은 해당 청크의 해시를 먼저 계산하고 이를 이 청크의 해시에 포함하므로, 파일명이 바뀌면 그 파일명을 참조하는 모든 청크의 해시도 바뀝니다.
+
+- 콜백 파라미터: `chunk` `dependencies`
+
+```js
+compilation.hooks.chunkHashDependencies.tap(
+  "MyPlugin",
+  (chunk, dependencies) => {
+    if (chunk.name === "main") {
+      dependencies.add(compilation.namedChunks.get("worker"));
+    }
+  },
+);
+```
+
 ## moduleAsset
 
 `SyncHook`

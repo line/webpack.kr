@@ -114,4 +114,29 @@ compilation.hooks.processAssets.tap(
 );
 ```
 
-T> [`output-copy` 예제](https://github.com/webpack/webpack/tree/main/examples/output-copy)에는 캐싱을 포함한 이 plugin의 전체 구현과 모든 패턴 옵션을 사용하는 설정이 담겨 있습니다.
+T> [`output-copy` 예제](https://github.com/webpack/webpack/tree/main/examples/output-copy)에는 캐싱을 포함한 이 플러그인의 전체 구현과 모든 패턴 옵션을 사용하는 설정이 있습니다.
+
+## Hooks
+
+### ignore
+
+<Badge text="5.112.0+" />
+
+`SyncBailHook<[path]>`
+
+`globOptions.ignore`보다 먼저 각 경로에 대해 호출되며, `/` 구분자를 사용하는 절대 경로를 받습니다. `true`를 반환하면 경로를 건너뛰고, `false`를 반환하면 무조건 복사하며, 아무것도 반환하지 않으면 webpack이 결정합니다. 디렉터리도 검사하며, 디렉터리를 건너뛰면 내부 항목도 모두 건너뜁니다. webpack 5.112.0부터 `output.path` 내부 파일은 소스로 읽지 않습니다. 그래도 복사하려면 여기서 `false`를 반환하세요.
+
+```js
+import webpack from "webpack";
+
+class NoDraftsPlugin {
+  apply(compiler) {
+    compiler.hooks.compilation.tap("NoDraftsPlugin", (compilation) => {
+      webpack.CopyPlugin.getCompilationHooks(compilation).ignore.tap(
+        "NoDraftsPlugin",
+        (path) => (path.includes("/drafts/") ? true : undefined),
+      );
+    });
+  }
+}
+```

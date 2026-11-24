@@ -521,7 +521,7 @@ export default {
 };
 ```
 
-JavaScript minification은 유지하면서 CSS만 비활성화하려면 `minimize: { css: false }`를 사용하세요.
+`minimize: { css: false }`로 JavaScript 압축을 유지하면서 CSS 압축만 비활성화할 수 있습니다. [Minification](/guides/minification/#css) 가이드에서 실제 입력에 대한 각 변환을 확인할 수 있습니다.
 
 ### Vendor prefixes
 
@@ -545,7 +545,9 @@ export default {
 };
 ```
 
-T> prefix 처리는 `browserslist` [target](/configuration/target/)에서만 적용됩니다. 다른 target에는 prefix를 지정할 브라우저 정보가 없습니다. PostCSS 체인이 이미 처리한다면 `optimization.minimize.css.vendorPrefixes: false`로 비활성화하세요.
+T> webpack 5.112.0부터 `"web"`처럼 브라우저를 지정하지 않는 [타깃](/configuration/target/)에는 browserslist의 `defaults` 쿼리에 맞춰 접두사를 추가합니다. PostCSS 체인이 이미 이 작업을 수행한다면 `optimization.minimize.css.vendorPrefixes: false`로 접두사 추가를 비활성화하세요.
+
+압축기는 같은 타깃에 맞춰 중첩, 미디어 범위, 새로운 색상 함수, `light-dark()` 및 기타 최신 구문을 변환하고, 더 이상 필요하지 않은 접두사와 폴백을 제거합니다. 각 변환의 예제는 [CSS Browser Targets](/guides/css-browser-targets/)를 참고하세요.
 
 ## Resource hints and font preloading
 
@@ -955,24 +957,25 @@ import * as styles from "./button.module.css";
 
 표에 별도로 표시하지 않은 boolean parser 옵션의 기본값은 `true`입니다.
 
-| 옵션                                                                       | 타입                                               | 기본값         | 설명                                                                                                 |
-| -------------------------------------------------------------------------- | -------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
-| [`import`](/configuration/module/#moduleparsercssimport)                   | `boolean`                                          | `true`         | `@import` at-rule을 처리합니다.                                                                      |
-| [`url`](/configuration/module/#moduleparsercssurl)                         | `boolean`                                          | `true`         | `url()`/`image-set()`/`src()`/`image()`를 처리합니다.                                                |
-| [`namedExports`](/configuration/module/#moduleparsercssnamedexports)       | `boolean`                                          | `true`         | CSS Modules local을 ES module named export로 내보냅니다.                                             |
-| [`exportType`](/configuration/module/#moduleparsercssexporttype)           | `"link" \| "style" \| "text" \| "css-style-sheet"` | `"link"`       | CSS 출력 방식입니다([Output modes](#output-modes-exporttype) 참고).                                  |
-| [`pure`](/configuration/module/#moduleparsercsspure)                       | `boolean`                                          | `false`        | 모든 selector에 local class/id가 필요한 strict pure mode입니다. `css/module`, `css/auto` 전용입니다. |
-| [`as`](/configuration/module/#moduleparsercssas)                           | `"stylesheet" \| "block-contents"`                 | `"stylesheet"` | 전체 stylesheet 또는 block 내용으로 파싱합니다.                                                      |
-| `animation`                                                                | `boolean`                                          | `true`         | local `@keyframes` 이름을 변경합니다.                                                                |
-| `container`                                                                | `boolean`                                          | `true`         | local `@container` 이름을 변경합니다.                                                                |
-| `customIdents`                                                             | `boolean`                                          | `true`         | custom identifier 이름을 변경합니다.                                                                 |
-| `dashedIdents`                                                             | `boolean`                                          | `true`         | dashed identifier(custom property) 이름을 변경합니다.                                                |
-| `function`                                                                 | `boolean`                                          | `true`         | local `@function` 이름을 변경합니다.                                                                 |
-| `grid`                                                                     | `boolean`                                          | `true`         | grid line/area identifier 이름을 변경합니다.                                                         |
-| [`customMedia`](/configuration/module/#moduleparsercsscustommedia)         | `boolean`                                          | `true`         | 빌드 시점에 `@custom-media`를 리졸브합니다.                                                          |
-| [`customSelectors`](/configuration/module/#moduleparsercsscustomselectors) | `boolean`                                          | `true`         | 빌드 시점에 `@custom-selector`를 리졸브합니다.                                                       |
-| [`fontPreload`](/configuration/module/#moduleparsercssfontpreload)         | `boolean`                                          | `false`        | HTML 엔트리에서 각 `@font-face`의 기본 `src`를 preload합니다.                                        |
-| [`urlHints`](/configuration/module/#moduleparsercssurlhints)               | `UrlHintRule[]`                                    | —              | `url(...)`로 참조한 애셋의 resource hint 규칙입니다.                                                 |
+| 옵션                                                                       | 타입                                               | 기본값         | 설명                                                                                                                  |
+| -------------------------------------------------------------------------- | -------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [`import`](/configuration/module/#moduleparsercssimport)                   | `boolean`                                          | `true`         | `@import` at-rule을 처리합니다.                                                                                       |
+| [`url`](/configuration/module/#moduleparsercssurl)                         | `boolean`                                          | `true`         | `url()` / `image-set()` / `src()` / `image()`를 처리합니다.                                                           |
+| [`namedExports`](/configuration/module/#moduleparsercssnamedexports)       | `boolean`                                          | `true`         | CSS Modules의 로컬 값을 ES 모듈의 이름 있는 export로 내보냅니다.                                                      |
+| [`exportType`](/configuration/module/#moduleparsercssexporttype)           | `"link" \| "style" \| "text" \| "css-style-sheet"` | `"link"`       | CSS 출력 방식입니다([Output modes](#output-modes-exporttype) 참고).                                                   |
+| [`pure`](/configuration/module/#moduleparsercsspure)                       | `boolean`                                          | `false`        | 엄격한 순수 모드입니다. 모든 선택자에 로컬 클래스나 ID가 포함되어야 합니다. `css/module`과 `css/auto`에만 적용됩니다. |
+| [`as`](/configuration/module/#moduleparsercssas)                           | `"stylesheet" \| "block-contents"`                 | `"stylesheet"` | 소스를 전체 스타일시트 또는 블록의 내용으로 파싱합니다.                                                               |
+| `animation`                                                                | `boolean`                                          | `true`         | 로컬 `@keyframes` 이름을 바꿉니다.                                                                                    |
+| `container`                                                                | `boolean`                                          | `true`         | 로컬 `@container` 이름을 바꿉니다.                                                                                    |
+| `customIdents`                                                             | `boolean`                                          | `true`         | 커스텀 식별자의 이름을 바꿉니다.                                                                                      |
+| `dashedIdents`                                                             | `boolean`                                          | `true`         | 대시로 시작하는 식별자(커스텀 프로퍼티)의 이름을 바꿉니다.                                                            |
+| `function`                                                                 | `boolean`                                          | `true`         | 로컬 `@function` 이름을 바꿉니다.                                                                                     |
+| `grid`                                                                     | `boolean`                                          | `true`         | 그리드 라인/영역 식별자의 이름을 바꿉니다.                                                                            |
+| [`customMedia`](/configuration/module/#moduleparsercsscustommedia)         | `boolean`                                          | `true`         | 빌드 시점에 `@custom-media`를 해석합니다.                                                                             |
+| [`customSelectors`](/configuration/module/#moduleparsercsscustomselectors) | `boolean`                                          | `true`         | 빌드 시점에 `@custom-selector`를 해석합니다.                                                                          |
+| [`fontPreload`](/configuration/module/#moduleparsercssfontpreload)         | `boolean`                                          | `false`        | HTML 엔트리에서 각 `@font-face`의 기본 `src`를 프리로드합니다.                                                        |
+| [`urlHints`](/configuration/module/#moduleparsercssurlhints)               | `UrlHintRule[]`                                    | —              | `url(...)`로 참조하는 애셋의 리소스 힌트 규칙입니다.                                                                  |
+| [`parseErrors`](/configuration/module/#moduleparsercssparseerrors)         | `boolean`                                          | `false`        | <Badge text="5.113.0+" /> CSS 파싱 오류를 빌드 오류와 경고로 보고합니다.                                              |
 
 ```js
 export default {

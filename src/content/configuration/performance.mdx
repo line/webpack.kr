@@ -469,7 +469,9 @@ ES module 최상위에서 `this`를 읽는 모듈을 보고합니다. 이 위치
 
 `boolean = false`
 
-어떤 빌드에서도 사용하지 않은 설정을 보고합니다. 아무 요청과도 일치하지 않은 [`resolve.alias`](/configuration/resolve/#resolvealias) 항목, 참조되지 않은 [`DefinePlugin`](/plugins/define-plugin/) key, 가져오지 않은 [`externals`](/configuration/externals/), 한 번도 일치하지 않은 [`module.rules`](/configuration/module/#modulerules)가 해당합니다. 각 발견 항목은 고유한 메시지를 유지하므로 보고서에서 네 가지 중 어느 항목인지 확인할 수 있습니다.
+어떤 빌드에서도 사용하지 않은 설정을 보고합니다. 일치하는 대상이 없는 [`resolve.alias`](/configuration/resolve/#resolvealias) 항목, 참조되지 않은 [`DefinePlugin`](/plugins/define-plugin/) 키, 가져오지 않은 [`externals`](/configuration/externals/), 한 번도 일치하지 않은 [`module.rules`](/configuration/module/#modulerules)가 해당합니다. 각 항목은 자체 메시지를 유지하므로 보고서에서 종류를 구분할 수 있습니다.
+
+사용되지 않은 [Module Federation](/plugins/module-federation-plugin/)의 `shared` 키와 `remotes`도 보고합니다. 예를 들어 `shared: { lodash: {} }`를 설정했지만 코드에서 `lodash/debounce`만 가져오면 해당 키가 이를 포함하지 않아 아무것도 공유되지 않습니다.
 
 철자가 틀린 external은 실제 요청이 대신 번들링되고 크기 제한으로도 원인을 설명할 수 없어 특히 큰 비용을 유발합니다. Plugin도 규칙을 추가하므로 보고된 규칙이 반드시 사용자가 작성한 것은 아닙니다.
 

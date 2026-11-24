@@ -466,6 +466,8 @@ export function render() {
 
 registry는 style 식별자를 key로 사용하고 [`output.uniqueName`](/configuration/output/#outputuniquename)으로 namespace를 지정하므로, 같은 프로세스에서 렌더링되는 여러 번들이 서로의 style을 읽지 않습니다.
 
+T> 렌더링된 페이지에 필요한 클라이언트 스크립트와 스타일시트를 확인하려면 [`SSRManifestPlugin`](/plugins/ssr-manifest-plugin/)과 함께 사용하세요.
+
 ## \_\_webpack_get_script_filename\_\_ (webpack-specific)
 
 `(chunkId: string | number) => string`

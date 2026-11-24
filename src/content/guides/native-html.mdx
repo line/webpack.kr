@@ -1,6 +1,6 @@
 ---
 title: Native HTML
-description: webpack에서 Native HTML을 사용하는 방법을 설명합니다.
+description: webpack의 내장 HTML 지원으로 HTML을 번들링하고, CSS Modules로 페이지에 스코프를 지정하며, html-loader와 html-webpack-plugin에서 마이그레이션합니다.
 sort: 28
 contributors:
   - alexander-akait
@@ -142,25 +142,76 @@ document.querySelector("#app").innerHTML = page;
 
 | 마크업                                           | 동작                                                                                                |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `<script src>`                                   | classic 청크 엔트리가 되며 `src`는 내보낸 청크를 가리키도록 재작성됩니다.                           |
-| `<script type="module" src>`                     | ES module 청크 엔트리가 됩니다.                                                                     |
-| `<script>…</script>` (inline)                    | 본문이 자체 엔트리가 되고 태그는 `<script src>`로 재작성됩니다.                                     |
-| `<style>…</style>` (inline)                      | CSS 파이프라인을 거치며 `@import`/`url()`을 리졸브한 텍스트를 다시 기록합니다.                      |
-| `<style lang>`, `<script lang>` (inline)         | 해당 [언어의 규칙](#preprocessors-in-inline-style-and-script)을 적용한 뒤 위와 동일하게 처리합니다. |
-| `style="…"` 속성                                 | declaration 목록으로 CSS 파이프라인을 거칩니다.                                                     |
+| `<script src>`                                   | 일반 청크 엔트리가 되며 `src`는 출력된 청크를 가리키도록 다시 작성됩니다.                           |
+| `<script type="module" src>`                     | ES 모듈 청크 엔트리가 됩니다.                                                                       |
+| `<script>…</script>` (인라인)                    | 페이지 이름의 엔트리로 번들링되며, 인접한 인라인 스크립트 구간은 하나의 청크를 공유합니다.          |
+| `<style>…</style>` (인라인)                      | CSS 파이프라인을 거칩니다. `@import` / `url()`을 해석한 뒤 텍스트를 다시 씁니다.                    |
+| `<style lang>`, `<script lang>` (인라인)         | 해당 [언어의 규칙](#preprocessors-in-inline-style-and-script)을 적용한 뒤 위와 같이 처리합니다.     |
+| `style="…"` 속성                                 | 선언 목록으로 CSS 파이프라인을 거칩니다.                                                            |
 | `<link rel="stylesheet">`                        | CSS 청크 엔트리가 됩니다.                                                                           |
-| `<link rel="modulepreload">`                     | 독립 엔트리가 됩니다(미리 로드되며 sibling에서 실행되지 않음).                                      |
-| `<link rel="preload">` / `<link rel="prefetch">` | script/style을 번들링하고 `href`를 재작성합니다.                                                    |
-| `<link rel="icon">`, `<link rel="manifest">`     | hash 애셋으로 내보내며 manifest의 `icons`/`screenshots`/`shortcuts`도 처리합니다.                   |
-| `<img src>`, `<img srcset>`, `<source srcset>`   | hash 애셋으로 내보냅니다.                                                                           |
+| `<link rel="modulepreload">`                     | 독립 엔트리가 됩니다(프리로드되지만 형제 엔트리에서 실행하지 않습니다).                             |
+| `<link rel="preload">` / `<link rel="prefetch">` | 스크립트/스타일을 번들링하고 `href`를 다시 작성합니다.                                              |
+| `<link rel="icon">`, `<link rel="manifest">`     | 해시가 포함된 애셋으로 출력합니다. 매니페스트의 `icons` / `screenshots` / `shortcuts`도 처리합니다. |
+| `<img src>`, `<img srcset>`, `<source srcset>`   | 해시가 포함된 애셋으로 출력합니다.                                                                  |
 | `<iframe srcdoc>`                                | 내부 문서를 HTML 파이프라인으로 번들링합니다.                                                       |
-| SVG 참조(`fill`, `cursor`, `font-face-uri`, …)   | `url(...)` 대상을 애셋으로 내보냅니다.                                                              |
-| `<meta name="twitter:player:stream">`            | hash 애셋으로 내보냅니다.                                                                           |
+| SVG 참조(`fill`, `cursor`, `font-face-uri` 등)   | `url(...)`의 대상을 애셋으로 출력합니다.                                                            |
+| `<meta name="twitter:player:stream">`            | 해시가 포함된 애셋으로 출력합니다.                                                                  |
 
 다음 두 규칙으로 JavaScript 측의 동작을 예측할 수 있습니다.
 
-- 같은 페이지의 여러 `<script src>` 태그는 **하나의 runtime을 공유**합니다. 각 그룹(classic 또는 `type="module"`)에서 첫 번째 항목이 runtime을 보유하고 나머지는 이에 대한 `dependOn`을 선언합니다.
-- [`output.module`](/configuration/output/#outputmodule)을 활성화하면 classic `<script>` 태그가 자동으로 `type="module"`로 변경되어 내보낸 ES module 청크가 올바른 모드로 로드됩니다.
+- 같은 페이지의 여러 `<script src>` 태그는 **하나의 런타임을 공유합니다**. 각 그룹(일반 또는 `type="module"`)에서 선두 엔트리가 런타임을 포함하고 나머지는 이를 `dependOn`으로 선언합니다.
+- [`output.module`](/configuration/output/#outputmodule)이 활성화되면 일반 `<script>` 태그를 자동으로 `type="module"`로 바꿔 출력된 ES 모듈 청크가 올바른 모드로 로드되도록 합니다.
+- <Badge text="5.112.0+" /> 인라인 `<script>` 본문 구간은 **페이지 이름의 단일 청크로** 번들링됩니다. 첫 번째 태그가 청크를 로드하고 나머지는 제거됩니다. 일반 출력에서는 공백이나 주석으로만 구분된 태그들이 하나의 구간을 이루며, `output.module`을 사용하면 페이지 내의 어떤 구간이든 묶을 수 있습니다.
+
+**src/index.html**
+
+```html
+<script>
+  window.config = { api: "/v1" };
+</script>
+<script>
+  console.log(window.config.api);
+</script>
+<p>…</p>
+<script>
+  console.log("footer");
+</script>
+```
+
+첫 두 본문은 `index.js`가 되고, `<p>` 뒤의 세 번째 본문은 `index1.js`가 됩니다.
+
+```html
+<script src="index.js"></script>
+<p>…</p>
+<script src="index1.js"></script>
+```
+
+### Naming the chunks a page creates
+
+<Badge text="5.112.0+" />
+
+페이지가 생성하는 청크는 태그가 참조하는 파일 이름(`<script src="./analytics.js">`의 경우 `analytics.js`)을 사용하며, 인라인 본문은 페이지 이름을 사용합니다. [`module.parser.html.chunkName`](/configuration/module/#moduleparserhtmlchunkname)으로 이름을 정하거나, 옵션보다 우선하는 `webpackChunkName` 주석으로 개별 태그의 이름을 지정하세요.
+
+```js
+export default {
+  entry: "./src/index.html",
+  module: {
+    parser: {
+      html: {
+        // src-index-stylesheet-0.css, src-index-script-1.js, …
+        chunkName: "[page]-[type]-[index]",
+      },
+    },
+  },
+};
+```
+
+```html
+<!-- webpackChunkName: "analytics" -->
+<script src="./tracking.js"></script>
+```
+
+이 이름은 [`output.filename`](/configuration/output/#outputfilename)과 [`output.cssFilename`](/configuration/output/#outputcssfilename)을 통해 출력 파일명의 기본 부분으로도 사용됩니다.
 
 JS가 아닌 script 타입(`application/ld+json`, `importmap` 등), data URI, CSS가 아닌 `type`을 가진 `<style>`은 변경하지 않고 그대로 전달합니다.
 
@@ -211,7 +262,7 @@ export default {
 };
 ```
 
-[`experiments.typescript`](/configuration/experiments/#experimentstypescript)가 `text/typescript`을 처리하면 `<script lang="ts">`에 별도 규칙이 필요하지 않습니다. Node.js 22.6 이상에서는 `.ts` 파일을 처리하는 규칙이 없을 때 기본적으로 이 기능이 적용됩니다. 그 외에는 `{ mimetype: "text/typescript", use: "ts-loader" }`와 같이 로더를 등록하세요. 컴파일된 CSS는 다른 `<style>`과 마찬가지로 CSS 파이프라인을 거치므로 `url()`은 페이지를 기준으로 리졸브됩니다. 일치하는 규칙이 없는 본문은 기존처럼 CSS나 JavaScript로 읽습니다.
+[`experiments.typescript`](/configuration/experiments/#experimentstypescript)가 `text/typescript`를 처리하면 `<script lang="ts">`에는 별도 규칙이 필요하지 않습니다. 기본적으로 `.ts` 파일을 처리하는 규칙이 없을 때 활성화됩니다(webpack 5.113.0 이전에는 Node.js 22.6 이상도 필요). 그렇지 않으면 `{ mimetype: "text/typescript", use: "ts-loader" }`처럼 로더를 등록하세요. 컴파일된 CSS는 다른 `<style>`처럼 CSS 파이프라인을 거치므로 `url()`은 페이지 기준으로 해석됩니다. 일치하는 규칙이 없는 본문은 이전처럼 CSS나 JavaScript로 읽습니다.
 
 webpack이 미디어 타입을 알 수 없는 `lang`에는 `text/x-<lang>` 타입을 지정합니다. `x-`는 등록되지 않은 하위 타입을 나타내므로 webpack이 이미 처리하는 타입(`text/javascript`, `text/css`, `text/html`)과 충돌하지 않습니다. 공백이나 기호 등으로 인해 미디어 타입으로 사용할 수 없는 `lang`은 본문을 일반 CSS나 JavaScript로 유지합니다.
 
@@ -228,6 +279,88 @@ export default {
 W> `data:` 모듈에는 파일 경로가 없습니다. 로더의 `this.context`는 페이지의 디렉터리를 가리키지만, 현재 `sass-loader`, `less-loader`, `stylus-loader`처럼 `this.resourcePath`를 기준으로 파일을 찾는 로더는 인라인 본문의 상대 경로 `@use`/`@import`를 리졸브할 수 없습니다. 또한 `sass-loader`는 들여쓰기 문법을 사용하도록 옵션을 지정하지 않으면 `lang="sass"`를 SCSS로 읽습니다. 부분 파일을 가져오는 스타일은 별도 스타일시트 파일에 작성하세요.
 
 `<style type="text/less">`와 `<script type="text/typescript">`는 계속 변경 없이 전달됩니다. 본문에 로더를 적용하려면 `lang`을 지정해야 합니다.
+
+### CSS Modules in HTML
+
+<Badge text="5.113.0+" />
+
+페이지에서 JavaScript 없이 [CSS Modules](/guides/native-css/#css-modules)를 사용할 수 있습니다. 인라인 스타일시트에 `module` 속성을 지정하거나 CSS 모듈인 스타일시트(`.module.css` 파일 또는 규칙에서 `css/module` 타입으로 지정한 파일)를 링크하면, webpack이 클래스 이름과 ID에 스코프를 지정하고 페이지 마크업도 일치하도록 다시 작성합니다.
+
+**src/index.html**
+
+```html
+<!doctype html>
+<html>
+  <head>
+    <link rel="stylesheet" href="./card.module.css" />
+    <style module>
+      .title {
+        font-size: 2rem;
+      }
+      .base {
+        margin: 0;
+      }
+      .primary {
+        composes: base;
+        color: blue;
+      }
+      #help {
+        padding: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="title">Hello</h1>
+    <button class="primary card" aria-describedby="help">Save</button>
+    <p id="help">Saves the draft.</p>
+    <a href="#help">What does it do?</a>
+  </body>
+</html>
+```
+
+`mode: "development"`를 설정하고 `css/module` 및 `css/auto` [제너레이터](/guides/native-css/#naming-the-scoped-classes)에 `localIdentName: "[id]-[local]"`을 설정하면 페이지는 다음과 같이 출력됩니다.
+
+**dist/index.html**
+
+```html
+<h1 class="src_index_html-style-1-title">Hello</h1>
+<button
+  class="src_index_html-style-1-primary src_index_html-style-1-base src_card_module_css-card"
+  aria-describedby="src_index_html-style-1-help"
+>
+  Save
+</button>
+<p id="src_index_html-style-1-help">Saves the draft.</p>
+<a href="#src_index_html-style-1-help">What does it do?</a>
+```
+
+다음 기능을 제공합니다.
+
+- CSS 모듈 타입의 [`localIdentName`](/guides/native-css/#naming-the-scoped-classes)으로 **스코프가 지정된 이름을** 생성하며, 프로덕션에서는 해시를 사용합니다.
+- **`composes`는** 합성한 클래스를 요소에 추가하고, `:global(.name)`은 이름에 스코프를 지정하지 않습니다.
+- **ID에 대한 모든 참조가** 함께 변경됩니다. `for`, `form`, `list`, `aria-*` ID 참조, `popovertarget`, `commandfor`, `interestfor`, 같은 페이지 링크(`href="#help"`), SVG `href` / `xlink:href`, `fill`과 `clip-path` 같은 `url(#id)` 페인트, SMIL `begin` / `end` 타이밍이 해당합니다. [`module.parser.html.cssModules.attributes`](/configuration/module/#moduleparserhtmlcssmodules)로 자체 속성을 추가하세요.
+- **알 수 없는 이름은 그대로 유지하므로**, 일반 `<style>`이나 일반 링크 스타일시트의 전역 클래스는 스코프가 지정된 클래스와 함께 계속 동작합니다. `module`이 없는 일반 `<style>`은 전역으로 유지됩니다.
+- **전처리기도 지원합니다.** `<style module lang="scss">`는 [`lang`](#preprocessors-in-inline-style-and-script)이 선택한 로더를 거친 뒤 스코프가 지정됩니다.
+
+페이지의 여러 모듈이 같은 이름을 선언하면 첫 번째 모듈이 우선합니다. 구분하려면 `module="name"`으로 모듈에 이름을 지정하고 `name.class` / `name.id`로 참조하세요.
+
+```html
+<link rel="stylesheet" href="./theme.module.css" module="theme" />
+<style module="card">
+  .btn {
+    color: white;
+  }
+  #field {
+    color: gray;
+  }
+</style>
+
+<button class="theme.btn card.btn">OK</button>
+<label for="card.field">Name</label>
+<input id="card.field" />
+```
+
+`name` 모듈에서 선언하지 않은 `name.class`(`other.x`)는 그대로 유지합니다. 요소 앞에 `<!-- webpackIgnore: true -->` 주석을 넣으면 해당 이름을 작성한 그대로 유지합니다.
 
 ### Skipping a single URL
 
@@ -409,7 +542,9 @@ export default {
 };
 ```
 
-직접 작성한 페이지에서는 `webpackInline` magic comment로 개별 참조의 인라인 여부를 지정할 수 있습니다.
+webpack 5.112.0부터 `inline`은 인라인 `<script>` 구간이 번들링된 청크도 인라인으로 삽입하며, 패턴은 출력된 청크 이름과 비교합니다.
+
+작성한 페이지에서 `webpackInline` 매직 커멘트로 개별 참조의 인라인 삽입 여부를 지정할 수 있습니다.
 
 ```html
 <!-- webpackInline: true -->
@@ -651,6 +786,8 @@ export default {
 ```
 
 인라인 `<style>` 요소와 `style=""` 속성은 `optimization.minimize.css` 옵션을 사용하는 CSS minimizer로 최소화되므로 스타일시트와 동일한 인라인 declaration을 같은 방식으로 처리합니다. HTML 최소화만 비활성화하려면 `minimize: { html: false }`를 사용하세요.
+
+독립 `.svg` 파일을 압축하는 옵션인 [`optimization.minimize.xml`](/configuration/optimization/#optimizationminimizexml)을 설정하면, 페이지에 인라인으로 삽입된 `<svg>`도 `shortenNumbers`, `shortenPathData`, `removeMetadata` 옵션을 따릅니다.
 
 ## Hot Module Replacement
 
@@ -979,12 +1116,15 @@ HTML은 네 곳에서 설정합니다. `module` 아래의 [parser](#parser-optio
 
 `module.parser.html` 아래에서 전역으로 설정하거나, `type`이 `html`인 규칙의 `parser`를 사용해 규칙별로 설정하세요.
 
-| 옵션                                                          | 타입                                     | 기본값       | 설명                                                             |
-| ------------------------------------------------------------- | ---------------------------------------- | ------------ | ---------------------------------------------------------------- |
-| [`sources`](/configuration/module/#moduleparserhtmlsources)   | `boolean \| Array<'...' \| SourceEntry>` | `true`       | URL로 처리할 속성 값과 각 항목의 번들링 방식을 지정합니다.       |
-| [`as`](/configuration/module/#moduleparserhtmlas)             | `'document' \| string`                   | `'document'` | 전체 페이지 또는 지정한 요소의 내부 HTML(fragment)을 파싱합니다. |
-| [`urlHints`](/configuration/module/#moduleparserhtmlurlhints) | `UrlHintRule[]`                          | `[]`         | parser가 참조하는 애셋의 기본 resource hint 규칙입니다.          |
-| [`template`](/configuration/module/#moduleparserhtmltemplate) | `(source, context) => string`            | —            | 의존성을 추출하기 전에 HTML 소스를 변환합니다.                   |
+| 옵션                                                                | 타입                                                                               | 기본값       | 설명                                                                                                |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
+| [`sources`](/configuration/module/#moduleparserhtmlsources)         | `boolean \| Array<'...' \| SourceEntry>`                                           | `true`       | URL로 처리할 속성값과 각각의 번들링 방식을 지정합니다.                                              |
+| [`as`](/configuration/module/#moduleparserhtmlas)                   | `'document' \| string`                                                             | `'document'` | 전체 페이지 또는 지정한 요소의 내부 HTML(프래그먼트)을 파싱합니다.                                  |
+| [`urlHints`](/configuration/module/#moduleparserhtmlurlhints)       | `UrlHintRule[]`                                                                    | `[]`         | 이 파서가 참조하는 애셋의 기본 리소스 힌트 규칙입니다.                                              |
+| [`template`](/configuration/module/#moduleparserhtmltemplate)       | `(source, context) => string`                                                      | —            | 의존성을 추출하기 전에 HTML 소스를 변환합니다.                                                      |
+| [`chunkName`](/configuration/module/#moduleparserhtmlchunkname)     | `string \| (data) => string`                                                       | —            | <Badge text="5.112.0+" /> 페이지가 생성하는 청크의 이름을 지정합니다.                               |
+| [`cssModules`](/configuration/module/#moduleparserhtmlcssmodules)   | `{ attributes?: Record<string, 'class' \| 'id' \| 'ids' \| 'fragment' \| 'url'> }` | —            | <Badge text="5.113.0+" /> [HTML의 CSS Modules](#css-modules-in-html)가 다시 작성할 추가 속성입니다. |
+| [`parseErrors`](/configuration/module/#moduleparserhtmlparseerrors) | `boolean`                                                                          | `false`      | <Badge text="5.113.0+" /> HTML 파싱 오류를 빌드 오류와 경고로 보고합니다.                           |
 
 **webpack.config.js**
 
@@ -1256,29 +1396,32 @@ export default {
 
 **기본 활성화**
 
-| 옵션                            | 타입                                                         | 기본값    | 설명                                                                                           |
-| ------------------------------- | ------------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------- |
-| `collapseBooleanAttributes`     | `boolean \| 'all'`                                           | `true`    | `disabled="disabled"`를 속성 이름만 남기도록 변경합니다. `'all'`은 모든 값을 다시 작성합니다.  |
-| `comments`                      | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `'some'`  | 유지할 주석을 지정합니다. `'some'`은 HTML 주석이 동작하지 않으므로 아무것도 유지하지 않습니다. |
-| `normalizeAttributeQuotes`      | `boolean`                                                    | `true`    | 비용이 가장 적은 구분자를 사용합니다.                                                          |
-| `normalizeEnumeratedAttributes` | `boolean`                                                    | `true`    | 열거 값을 해당 keyword로 축약합니다.                                                           |
-| `normalizeListAttributes`       | `boolean`                                                    | `true`    | 목록 형태의 값(`class`, `rel`, `srcset`, viewport `content`)을 정규화합니다.                   |
-| `normalizeNumericAttributes`    | `boolean`                                                    | `true`    | 규칙에 맞는 단일 방식으로 정수 속성을 작성합니다.                                              |
-| `removeImpliedTags`             | `boolean \| 'smart' \| 'all'`                                | `'smart'` | `<html>`/`<head>`/`<body>` shell을 암시적으로 처리할 범위입니다.                               |
-| `removeOptionalTags`            | `boolean`                                                    | `true`    | parser가 암시할 수 있는 다른 태그를 생략합니다.                                                |
+| 옵션                            | 타입                                                         | 기본값    | 설명                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------ |
+| `collapseBooleanAttributes`     | `boolean \| 'all'`                                           | `true`    | `disabled="disabled"`를 속성 이름만으로 줄입니다. `'all'`은 모든 값을 다시 작성합니다.                 |
+| `comments`                      | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `'some'`  | 유지할 주석을 지정합니다. HTML 주석은 동작에 영향을 주지 않으므로 `'some'`은 주석을 유지하지 않습니다. |
+| `normalizeAttributeQuotes`      | `boolean`                                                    | `true`    | 가장 짧게 표현할 수 있는 구분자를 사용합니다.                                                          |
+| `normalizeEnumeratedAttributes` | `boolean`                                                    | `true`    | 열거형 값을 해당 키워드로 정규화합니다.                                                                |
+| `normalizeListAttributes`       | `boolean`                                                    | `true`    | 목록 형태의 값(`class`, `rel`, `srcset`, 뷰포트 `content`)을 정규화합니다.                             |
+| `normalizeNumericAttributes`    | `boolean`                                                    | `true`    | 정수 속성을 해당 속성의 해석 규칙에 맞는 단일 형태로 씁니다.                                           |
+| `normalizeUrlAttributes`        | `boolean`                                                    | `true`    | <Badge text="5.111.0+" /> URL 값(`href`, `src`, `action` 등) 앞뒤의 공백을 제거합니다.                 |
+| `removeImpliedTags`             | `boolean \| 'smart' \| 'all'`                                | `'smart'` | `<html>` / `<head>` / `<body>` 외곽 구조를 얼마나 생략할 수 있는지 지정합니다.                         |
+| `removeOptionalTags`            | `boolean`                                                    | `true`    | 파서가 추론할 수 있는 다른 태그를 생략합니다.                                                          |
 
 **기본 비활성화**
 
-| 옵션                        | 타입                                            | 기본값  | 명시적으로 활성화해야 하는 이유                                                                                                |
-| --------------------------- | ----------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `collapseWhitespace`        | `boolean \| 'conservative' \| 'smart' \| 'all'` | `false` | minimizer가 볼 수 없는 `textContent`와 `white-space: pre` 규칙이 축소된 공백을 다시 읽습니다. `true`는 `'conservative'`입니다. |
-| `mergeStyles`               | `boolean`                                       | `false` | 요소가 제거되어 `document.styleSheets`와 `style:nth-child()` 결과가 달라집니다.                                                |
-| `minifyConditionalComments` | `boolean`                                       | `false` | 주석 위치가 아니라 문서 시작 지점의 본문처럼 최소화합니다.                                                                     |
-| `removeEmptyAttributes`     | `boolean`                                       | `false` | 속성 selector는 존재 여부로 일치하므로 `[class]`가 더 이상 일치하지 않습니다.                                                  |
-| `removeEmptyElements`       | `boolean`                                       | `false` | minimizer가 확인할 수 없는 CSS가 빈 요소에 크기나 `::before`를 부여할 수 있습니다.                                             |
-| `removeRedundantAttributes` | `boolean \| 'smart' \| 'all'`                   | `false` | 속성을 제거하면 `getAttribute`와 속성 selector의 결과가 달라집니다.                                                            |
-| `sortAttributes`            | `boolean`                                       | `false` | `element.attributes`를 읽는 script가 변경된 순서를 확인하게 됩니다.                                                            |
-| `sortTokenLists`            | `boolean`                                       | `false` | `className`이나 `rel`을 읽는 script가 변경된 순서를 확인하게 됩니다.                                                           |
+| 옵션                        | 타입                                                         | 기본값      | 직접 활성화해야 하는 이유                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `collapseWhitespace`        | `boolean \| 'conservative' \| 'smart' \| 'all'`              | `false`     | `textContent`와 압축기가 확인할 수 없는 `white-space: pre` 규칙이 축소된 공백을 그대로 사용합니다. `true`는 `'conservative'`를 의미합니다. |
+| `extractComments`           | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `undefined` | <Badge text="5.112.0+" /> 법적 고지 주석을 `[file].LICENSE.txt`로 옮기고 페이지 끝에 배너 주석을 남깁니다.                                 |
+| `mergeScripts`              | `boolean`                                                    | `false`     | <Badge text="5.111.0+" /> 요소를 제거하므로 `document.scripts`가 달라지고, 뒤쪽 본문의 `var` 선언에 앞쪽 본문에서도 접근할 수 있게 됩니다. |
+| `mergeStyles`               | `boolean`                                                    | `false`     | 요소를 제거하므로 `document.styleSheets`와 `style:nth-child()`가 달라집니다.                                                               |
+| `minifyConditionalComments` | `boolean`                                                    | `false`     | 주석이 있는 위치가 아닌 문서의 시작인 것처럼 본문을 압축합니다.                                                                            |
+| `removeEmptyAttributes`     | `boolean`                                                    | `false`     | 속성 선택자는 속성의 존재 여부로 일치하므로 `[class]`가 더 이상 일치하지 않습니다.                                                         |
+| `removeEmptyElements`       | `boolean`                                                    | `false`     | 압축기가 확인할 수 없는 CSS가 빈 요소에 크기나 `::before`를 부여할 수 있습니다.                                                            |
+| `removeRedundantAttributes` | `boolean \| 'smart' \| 'all'`                                | `false`     | 속성을 제거하면 `getAttribute`와 속성 선택자의 결과가 달라집니다.                                                                          |
+| `sortAttributes`            | `boolean`                                                    | `false`     | `element.attributes`를 읽는 스크립트에 새로운 순서가 전달됩니다.                                                                           |
+| `sortTokenLists`            | `boolean`                                                    | `false`     | `className`이나 `rel`을 읽는 스크립트에 새로운 순서가 전달됩니다.                                                                          |
 
 **webpack.config.js**
 
@@ -1310,13 +1453,14 @@ T> `comments` predicate는 minimizer의 worker pool에서 실행되고 소스 �
 
 태그 바로 앞에 있는 HTML 주석은 해당 태그만 설정합니다.
 
-| 주석                                    | 효과                                                          |
-| --------------------------------------- | ------------------------------------------------------------- |
-| `<!-- webpackIgnore: true -->`          | 태그의 URL을 변경하지 않습니다.                               |
-| `<!-- webpackInline: true -->`          | 참조한 청크를 페이지에 인라인으로 삽입합니다(`false`는 제외). |
-| `<!-- webpackPreload: true -->`         | 다음 참조 애셋의 hint를 `preload`로 설정합니다.               |
-| `<!-- webpackPrefetch: true -->`        | hint를 `prefetch`로 설정합니다.                               |
-| `<!-- webpackFetchPriority: "high" -->` | hint의 `fetchpriority`를 설정합니다.                          |
+| 주석                                    | 효과                                                                |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| `<!-- webpackIgnore: true -->`          | 태그의 URL을 그대로 유지합니다.                                     |
+| `<!-- webpackChunkName: "name" -->`     | <Badge text="5.112.0+" /> 태그가 생성하는 청크의 이름을 지정합니다. |
+| `<!-- webpackInline: true -->`          | 참조하는 청크를 페이지에 인라인으로 삽입합니다(`false`로 비활성화). |
+| `<!-- webpackPreload: true -->`         | 다음에 참조하는 애셋의 힌트를 `preload`로 설정합니다.               |
+| `<!-- webpackPrefetch: true -->`        | 힌트를 `prefetch`로 설정합니다.                                     |
+| `<!-- webpackFetchPriority: "high" -->` | 힌트의 `fetchpriority`를 설정합니다.                                |
 
 hint 주석은 [`urlHints`](#resource-hint-options) 규칙과 같은 필드를 설정하며 해당 규칙보다 우선합니다. 엔트리 포인트별로 리졸브된 hint는 추출된 페이지의 `<head>`에 `<link>` 태그로 내보내고 `stats.entrypoints[name].resourceHints`를 통해 노출합니다.
 
