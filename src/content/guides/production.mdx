@@ -207,7 +207,9 @@ T> 기술적으로 `NODE_ENV`는 Node.js가 실행 중인 스크립트가 참고
 
 Webpack v4+의 [`production mode`](/configuration/mode/#mode-production)에서는 기본으로 코드를 최소화합니다.
 
-[`MinimizerPlugin`](/plugins/minimizer-webpack-plugin/)은 최소화를 시작하기에 좋고 기본으로도 사용되지만, 다른 선택지도 있습니다.
+webpack 5.110.0부터 JavaScript뿐 아니라 CSS와 HTML도 포함하며, JSON과 SVG 압축도 활성화할 수 있습니다. 각 압축기의 동작과 변환 전후 예제는 [Minification](/guides/minification/) 가이드를 참고하세요.
+
+[`MinimizerPlugin`](/plugins/minimizer-webpack-plugin/)은 압축을 시작하기 좋은 도구이며 기본적으로 사용되지만, 다른 선택지도 있습니다.
 
 - [`ClosureWebpackPlugin`](https://github.com/webpack-contrib/closure-webpack-plugin)
 
@@ -233,7 +235,7 @@ T> 프로덕션에서 `inline-***`과 `eval-***`은 번들 크기가 커질 수 
 
 ## Minimize CSS
 
-production에서는 CSS를 최소화하는 것이 중요하며 webpack이 이를 처리합니다. `production` mode에서는 [`optimization.minimize`](/configuration/optimization/#optimizationminimize)가 활성화되어 별도 plugin 없이 JavaScript와 CSS 애셋을 최소화합니다. 동작과 변환별 설정은 [Minification](/guides/native-css/#minification)을 참고하세요.
+프로덕션에서는 CSS 압축이 중요하며 webpack이 이를 처리합니다. [`optimization.minimize`](/configuration/optimization/#optimizationminimize)는 `production` 모드에서 활성화되고, 추가 플러그인을 설치하지 않아도 JavaScript와 함께 CSS 애셋을 압축합니다. 압축 동작과 각 변환의 조정 방법은 [Minification](/guides/minification/#css)을, browserslist 타깃에 맞춰 적용하는 벤더 접두사와 구문 변환은 [CSS Browser Targets](/guides/css-browser-targets/)를 참고하세요.
 
 ## CLI Alternatives
 

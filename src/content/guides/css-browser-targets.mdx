@@ -1,0 +1,721 @@
+---
+title: CSS Browser Targets
+description: 최신 CSS를 작성하면 webpack이 browserslist 타깃에 맞춰 벤더 접두사를 추가하고 중첩, 미디어 범위, 새 색상과 단축 속성을 변환하며 불필요한 폴백을 제거합니다. autoprefixer나 postcss-preset-env가 필요하지 않습니다.
+sort: 27.5
+contributors:
+  - alexander-akait
+---
+
+webpack의 내장 CSS 압축기는 [browserslist](https://github.com/browserslist/browserslist) 타깃을 읽고 각 스타일시트를 이에 맞춰 다시 작성합니다. 선택한 브라우저에 여전히 필요한 벤더 접두사를 추가하고, 브라우저가 지원하지 않는 구문을 동등한 지원 구문으로 바꾸며, 표시할 수 없는 색상 앞에 폴백을 추가하고, 선택한 브라우저에 더 이상 필요하지 않은 접두사와 폴백을 제거합니다. 대부분의 프로젝트에서 `autoprefixer`, `postcss-preset-env`, 이를 실행하는 `postcss-loader`를 제거할 수 있습니다.
+
+T> 이 가이드는 [Native CSS](/guides/native-css/)를 바탕으로 합니다. 여기서 다루는 모든 작업은 [압축](/configuration/optimization/#optimizationminimizecss)의 일부로 실행되므로 프로덕션 빌드(`mode: "production"` 또는 `optimization.minimize`가 활성화된 빌드)에 적용되며 로더가 필요하지 않습니다.
+
+아래 각 예제는 위에 명시된 브라우저를 대상으로 한 압축기의 실제 출력을 읽기 쉽게 정리한 것입니다. 출력 파일은 한 줄로 압축됩니다.
+
+## Choosing the targets
+
+[`target`](/configuration/target/)을 `"browserslist"`로 설정하고 browserslist가 검색하는 위치인 `.browserslistrc` 파일이나 `package.json`의 `browserslist` 키에 쿼리를 작성하세요.
+
+**.browserslistrc**
+
+```text
+> 0.5%
+last 2 versions
+not dead
+```
+
+**webpack.config.js**
+
+```js
+export default {
+  mode: "production",
+  target: "browserslist",
+  experiments: { css: true },
+};
+```
+
+쿼리를 타깃에 직접 지정할 수도 있습니다. 일회성 빌드에 유용합니다.
+
+```js
+export default {
+  mode: "production",
+  target: "browserslist: safari 13, chrome 100",
+};
+```
+
+<Badge text="5.112.0+" />
+
+브라우저를 지정하지 않는 타깃(`"web"`, `"webworker"`, `"electron-renderer"` 또는 browserslist 설정이 없을 때의 기본값)은 browserslist의 [`defaults`](https://browsersl.ist/#q=defaults) 쿼리에 맞춰 압축하므로 대부분의 사용자가 쓰는 브라우저에서 출력을 해석할 수 있습니다. 특정 브라우저에 맞춘 출력을 얻으려면 브라우저를 지정하세요.
+
+## Vendor prefixes
+
+<Badge text="5.110.0+" />
+
+표준 프로퍼티, 가상 클래스, 가상 요소, 값을 작성하면 압축기가 타깃에 여전히 필요한 `-webkit-`, `-moz-`, `-ms-` 표기를 추가합니다.
+
+**src/styles.css**
+
+```css
+.btn {
+  user-select: none;
+  appearance: none;
+  backdrop-filter: blur(4px);
+}
+input::placeholder {
+  color: gray;
+}
+.player:fullscreen {
+  background: black;
+}
+.toolbar {
+  position: sticky;
+  top: 0;
+}
+.fade {
+  mask-image: linear-gradient(black, transparent);
+}
+```
+
+`chrome 60, firefox 60, safari 12, edge 18`을 대상으로 한 **dist/main.css**
+
+```css
+.btn {
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+input::-webkit-input-placeholder {
+  color: gray;
+}
+input::-ms-input-placeholder {
+  color: gray;
+}
+input::placeholder {
+  color: gray;
+}
+.player:-webkit-full-screen {
+  background: #000;
+}
+.player:-moz-full-screen {
+  background: #000;
+}
+.player:fullscreen {
+  background: #000;
+}
+.toolbar {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+}
+.fade {
+  -webkit-mask-image: linear-gradient(#000, transparent);
+  mask-image: linear-gradient(#000, transparent);
+}
+```
+
+브라우저는 규칙의 선택자 하나를 파싱하지 못하면 규칙 전체를 버리므로 접두사가 있는 선택자는 별도의 규칙으로 만듭니다.
+
+### Dropping prefixes nobody needs
+
+같은 데이터를 바탕으로 선택한 브라우저가 사용하지 않는 접두사를 제거합니다. 따라서 타깃을 최신으로 바꾸면 직접 작성했거나 라이브러리에 포함된 접두사로 인한 용량 증가가 사라집니다.
+
+```css
+.btn {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-border-radius: 4px;
+  border-radius: 4px;
+  -webkit-box-shadow: 0 0 1px red;
+  box-shadow: 0 0 1px red;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+}
+```
+
+`last 2 chrome versions, last 2 firefox versions, last 2 safari versions`를 대상으로 한 **dist/main.css**
+
+```css
+.btn {
+  -webkit-user-select: none;
+  user-select: none;
+  border-radius: 4px;
+  display: flex;
+  box-shadow: 0 0 1px red;
+}
+```
+
+현재 Safari에 여전히 필요하므로 `-webkit-user-select`는 유지됩니다.
+
+### Old flexbox and logical sizes
+
+<Badge text="5.112.0+" />
+
+2009년 flexbox 초안만 구현한 브라우저에는 해당 프로퍼티와 키워드 이름을 제공하고, 구형 WebKit에는 논리적 크기를 나타내는 전용 이름을 제공합니다.
+
+```css
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.cell {
+  flex: 1;
+  order: 2;
+}
+```
+
+`android 4.3, firefox 20`을 대상으로 한 **dist/main.css**
+
+```css
+.row {
+  -webkit-box-align: start;
+  -moz-box-align: start;
+  align-items: flex-start;
+  -webkit-box-pack: justify;
+  -moz-box-pack: justify;
+  justify-content: space-between;
+  display: -webkit-box;
+  display: -moz-box;
+  display: flex;
+}
+.cell {
+  -webkit-box-flex: 1;
+  -moz-box-flex: 1;
+  flex: 1;
+  -webkit-box-ordinal-group: 3;
+  -moz-box-ordinal-group: 3;
+  order: 2;
+}
+```
+
+```css
+.panel {
+  inline-size: 20em;
+  block-size: 10em;
+}
+```
+
+`safari 12`를 대상으로 한 **dist/main.css**
+
+```css
+.panel {
+  -webkit-logical-width: 20em;
+  inline-size: 20em;
+  -webkit-logical-height: 10em;
+  block-size: 10em;
+}
+```
+
+## Lowering modern syntax
+
+<Badge text="5.111.0+" />
+
+선택한 브라우저가 특정 표기를 지원하지 않으면 압축기는 같은 값을 지원하는 표기로 씁니다. 각 변환은 작성한 의미를 정확히 유지합니다. ([색상 폴백](#color-fallbacks)은 유일한 근삿값이며, 원래 색상을 대체하지 않고 그 옆에 추가됩니다.)
+
+### CSS nesting
+
+```css
+.card {
+  color: red;
+
+  & .title {
+    font-weight: 700;
+  }
+
+  &:hover {
+    color: blue;
+  }
+
+  .dark & {
+    color: white;
+  }
+}
+```
+
+`chrome 100, safari 15`를 대상으로 한 **dist/main.css**
+
+```css
+.card {
+  color: red;
+}
+.card .title {
+  font-weight: 700;
+}
+.card:hover {
+  color: blue;
+}
+.dark .card {
+  color: #fff;
+}
+```
+
+중첩을 지원하는 타깃(`last 2 chrome versions, last 2 firefox versions, last 2 safari versions`)에서는 중첩 규칙을 작성한 그대로 유지합니다.
+
+```css
+.card {
+  color: red;
+  & .title {
+    font-weight: 700;
+  }
+  &:hover {
+    color: blue;
+  }
+}
+```
+
+W> 스타일 규칙에 중첩된 조건부 at-rule(`.card { @media print { … } }`)과 중첩 규칙 뒤에 작성한 선언은 평탄화하면 선언의 우선순위가 바뀌므로 그대로 유지합니다. 중첩을 지원하지 않는 브라우저를 대상으로 한다면 최상위에 작성하세요.
+
+### Media query ranges
+
+```css
+@media (480px <= width <= 768px) {
+  .sidebar {
+    display: none;
+  }
+}
+```
+
+`chrome 100, safari 15`를 대상으로 한 **dist/main.css**
+
+```css
+@media (min-width: 480px) and (max-width: 768px) {
+  .sidebar {
+    display: none;
+  }
+}
+```
+
+경계값을 포함하는 비교(`<=`, `>=`)는 `min-` / `max-`로 바뀝니다. `width > 1024px`처럼 경계값을 포함하지 않는 비교에는 정확히 일치하는 `min-width` 표현이 없어 그대로 유지됩니다. 구형 브라우저를 대상으로 할 때는 경계값을 포함하는 비교를 사용하세요.
+
+### Shorthands and multi-keyword values
+
+```css
+.overlay {
+  inset: 0;
+}
+.scroller {
+  overflow: hidden auto;
+}
+.chip {
+  display: inline flex;
+}
+.link {
+  text-decoration: underline 2px dotted red;
+}
+.stripes {
+  background-image: linear-gradient(green, red 30% 40%, pink);
+}
+```
+
+`chrome 60, safari 12`를 대상으로 한 **dist/main.css**
+
+```css
+.overlay {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.scroller {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.chip {
+  display: inline-flex;
+}
+.link {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: red;
+  text-decoration-thickness: 2px;
+}
+.stripes {
+  background-image: linear-gradient(green, red 30%, red 40%, pink);
+}
+```
+
+### Colors
+
+타깃이 지원하지 않는 색상은 정확하게 표현할 수 있으면 `rgba()`나 16진수로 다시 작성하고, 모든 입력값을 알 수 있으면 계산합니다.
+
+```css
+.a {
+  color: #7bffff80;
+}
+.b {
+  color: color-mix(in hsl, hsl(120deg 10% 20%) 25%, hsl(30deg 30% 40%));
+}
+.c {
+  color: rgb(from rebeccapurple r calc(g * 2) b);
+}
+```
+
+`chrome 60, safari 12`를 대상으로 한 **dist/main.css**
+
+```css
+.a {
+  color: rgba(123, 255, 255, 0.5);
+}
+.b {
+  color: #706a43;
+}
+.c {
+  color: #669;
+}
+```
+
+#### Color fallbacks
+
+광색역 또는 지각 기반 색상(`oklch()`, `lab()`, `lch()`, `hwb()`, `color()` 또는 해당 색 공간의 `color-mix()`)은 유지하고 그 앞에 가장 가까운 sRGB 색상을 씁니다. 따라서 해당 색상을 지원하지 않는 브라우저도 비슷한 색상을 표시합니다.
+
+```css
+.brand {
+  color: oklch(59.686% 0.15619 49.7694);
+}
+.ok {
+  background: hwb(120 20% 30%);
+}
+.mix {
+  color: color-mix(in oklch, red, blue);
+}
+```
+
+`chrome 60, safari 12`를 대상으로 한 **dist/main.css** (`.mix` 줄은 `chrome 100` 대상)
+
+```css
+.brand {
+  color: #c65d06;
+  color: oklch(59.686% 0.15619 49.7694);
+}
+.ok {
+  background: #33b333;
+  background: hwb(120 20% 30%);
+}
+.mix {
+  color: #ba00c2;
+  color: color-mix(in oklch, red, blue);
+}
+```
+
+`currentcolor`가 포함된 혼합은 빌드 시점에 계산할 수 없어 폴백을 추가하지 않습니다. [`colorFallbacks: false`](/configuration/optimization/#optimizationminimizecss)로 폴백을 비활성화할 수 있습니다.
+
+#### `light-dark()`
+
+`color-scheme`은 지원하지만 `light-dark()`는 지원하지 않는 브라우저에는 두 색상을 `prefers-color-scheme`에 따라 전환되는 커스텀 프로퍼티로 제공하여, 색상이 계속 색 구성표를 따르도록 합니다.
+
+```css
+html {
+  color-scheme: light dark;
+}
+button {
+  background: light-dark(#eee, #222);
+  color: light-dark(black, white);
+}
+```
+
+`chrome 100`을 대상으로 한 **dist/main.css**
+
+```css
+html {
+  color-scheme: light dark;
+  --webpack-light: initial;
+  --webpack-dark:;
+}
+@media (prefers-color-scheme: dark) {
+  html {
+    --webpack-light:;
+    --webpack-dark: initial;
+  }
+}
+button {
+  color: var(--webpack-light, #000) var(--webpack-dark, #fff);
+  background: var(--webpack-light, #eee) var(--webpack-dark, #222);
+}
+:where(:root) {
+  --webpack-light: initial;
+  --webpack-dark:;
+}
+```
+
+### `system-ui`
+
+`system-ui` 키워드가 도입되기 전의 브라우저에는 각 플랫폼의 UI 폰트 이름을 제공합니다.
+
+```css
+body {
+  font-family: system-ui, sans-serif;
+}
+```
+
+`chrome 50, firefox 50, safari 10`을 대상으로 한 **dist/main.css**
+
+```css
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    Segoe UI,
+    Roboto,
+    Noto Sans,
+    Ubuntu,
+    Cantarell,
+    Helvetica Neue,
+    sans-serif;
+}
+```
+
+### Custom media and custom selectors
+
+`@custom-media`와 `@custom-selector`는 빌드 시점에 [CSS 파서](/configuration/module/#moduleparsercsscustommedia)가 해석하며, 그 결과도 다른 구문과 마찬가지로 타깃에 맞게 변환됩니다.
+
+```css
+@custom-media --narrow (width <= 40rem);
+@custom-selector :--heading h1, h2, h3;
+
+@media (--narrow) {
+  :--heading {
+    font-size: 1.25rem;
+  }
+}
+```
+
+`chrome 100, safari 15`를 대상으로 한 **dist/main.css**
+
+```css
+@media (max-width: 40rem) {
+  :is(h1, h2, h3) {
+    font-size: 1.25rem;
+  }
+}
+```
+
+## Dropping dead code for the target
+
+<Badge text="5.111.0+" />
+
+반대 방향의 처리도 중요합니다. 타깃에 포함되지 않은 브라우저만 지원하는 CSS는 제거됩니다.
+
+모든 타깃이 지원하는 선언 앞의 폴백 선언은 제거됩니다.
+
+```css
+.a {
+  color: #c65d06;
+  color: lab(50% 100 -100);
+}
+.b {
+  display: block;
+  display: flex;
+}
+.c {
+  width: auto;
+  width: fit-content;
+}
+```
+
+`last 2 chrome versions, last 2 firefox versions, last 2 safari versions`를 대상으로 한 **dist/main.css**
+
+```css
+.a {
+  color: lab(50% 100 -100);
+}
+.b {
+  display: flex;
+}
+.c {
+  width: fit-content;
+}
+```
+
+`::-ms-expand`, `:-ms-input-placeholder`, Presto의 `:-o-prefocus`처럼 타깃 밖의 엔진만 파싱하는 선택자를 가진 규칙은 제거하고, 선택한 엔진이 지원하는 규칙은 유지합니다.
+
+```css
+input::-ms-expand {
+  display: none;
+}
+input:-ms-input-placeholder {
+  color: red;
+}
+input::-webkit-slider-thumb {
+  width: 1px;
+}
+```
+
+`defaults`를 대상으로 한 **dist/main.css**
+
+```css
+input::-webkit-slider-thumb {
+  width: 1px;
+}
+```
+
+<Badge text="5.112.0+" />
+
+browserslist 타깃이 전혀 없으면 확인할 엔진 목록이 없으므로 폴백 쌍을 유지합니다. 현재의 Chromium, Gecko, WebKit을 가정하여 제거하려면 [`dropOverriddenDeclarations: true`](/configuration/optimization/#optimizationminimizecss)를 설정하세요.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      css: { dropOverriddenDeclarations: true },
+    },
+  },
+};
+```
+
+## Opt-in rewrites
+
+다음 변환은 원본을 근사하거나 직접 제공하는 스크립트 또는 마크업에 의존하므로 기본적으로 비활성화되어 있습니다.
+
+### `:dir()` as an attribute selector
+
+[`rewriteDirSelector`](/configuration/optimization/#optimizationminimizecss)는 `:dir()`을 지원하지 않는 브라우저를 위해 `[dir]` 속성 선택자로 바꿉니다. 요소 자체에 `dir`이 있는 경우에만 일치하므로 직접 활성화해야 합니다.
+
+```js
+export default {
+  target: "browserslist: chrome 100, safari 15",
+  optimization: {
+    minimize: {
+      css: { rewriteDirSelector: true },
+    },
+  },
+};
+```
+
+```css
+.icon:dir(rtl) {
+  margin-left: 1rem;
+}
+```
+
+다음과 같이 바뀝니다.
+
+```css
+.icon[dir="rtl"] {
+  margin-left: 1rem;
+}
+```
+
+### Pseudo-classes as classes
+
+[`pseudoClasses`](/configuration/optimization/#optimizationminimizecss)는 가상 클래스를 일반 클래스로 바꿔 `focus-visible` 폴리필 같은 폴리필 스크립트가 전환할 수 있게 합니다.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      css: {
+        pseudoClasses: { "focus-visible": "focus-visible" },
+      },
+    },
+  },
+};
+```
+
+```css
+.button:focus-visible {
+  outline: 2px solid;
+}
+.button:not(:focus-visible) {
+  outline: none;
+}
+```
+
+다음과 같이 바뀝니다.
+
+```css
+.button.focus-visible {
+  outline: 2px solid;
+}
+.button:not(.focus-visible) {
+  outline: none;
+}
+```
+
+### Approximate colors
+
+`shortenColors`는 16진수로 정확히 같은 색상을 표현할 수 있는 경우에만 색상 함수를 대체합니다. [`convertApproximateColors`](/configuration/optimization/#optimizationminimizecss)는 반올림 경계에 있거나 sRGB 색역 밖에 있는 색상도 가장 가까운 16진수로 바꿔 정확성을 일부 포기하는 대신 크기를 줄입니다.
+
+```js
+export default {
+  target: "browserslist: last 2 chrome versions",
+  optimization: {
+    minimize: {
+      css: { convertApproximateColors: true },
+    },
+  },
+};
+```
+
+```css
+.a {
+  color: hwb(194 0% 0%);
+}
+.b {
+  color: oklch(70% 0.4 30);
+}
+```
+
+다음과 같이 바뀝니다.
+
+```css
+.a {
+  color: #00c3ff;
+}
+.b {
+  color: red;
+}
+```
+
+## Turning features off
+
+PostCSS 체인이 해당 작업을 계속 수행하는 경우처럼 필요한 상황에 [`optimization.minimize.css`](/configuration/optimization/#optimizationminimizecss)를 통해 각 기능을 개별적으로 비활성화할 수 있습니다.
+
+```js
+export default {
+  mode: "production",
+  target: "browserslist",
+  optimization: {
+    minimize: {
+      css: {
+        // 접두사 처리를 계속 autoprefixer에 맡깁니다.
+        vendorPrefixes: false,
+        // 최신 구문을 작성한 그대로 출력합니다.
+        lowerUnsupported: false,
+        // oklch() / lab() / color-mix() 앞에 sRGB 색상을 추가하지 않습니다.
+        colorFallbacks: false,
+        // 타깃에 포함되지 않은 엔진용 폴백과 규칙을 유지합니다.
+        removeDeadRules: false,
+      },
+    },
+  },
+};
+```
+
+`lowerUnsupported: false`이면 `chrome 60`에서도 `.a{inset:0;color:#7bffff80}`을 `.a{color:#7bffff80;inset:0}`으로 유지합니다.
+
+T> `optimization.minimize: { css: false }`로 CSS 압축만 비활성화할 수 있습니다. 압축기에서 수행하는 접두사 추가와 구문 변환도 함께 비활성화됩니다.
+
+## Migrating from PostCSS
+
+| 기존 도구                                          | 네이티브 CSS 사용 시                                                          |
+| -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `autoprefixer`                                     | 내장 기능: browserslist에 맞는 [벤더 접두사](#vendor-prefixes)                |
+| `postcss-nesting`                                  | 내장 기능: 타깃에 필요한 경우 [중첩](#css-nesting) 변환                       |
+| `postcss-media-minmax`                             | 내장 기능: [미디어 범위](#media-query-ranges)                                 |
+| `postcss-custom-media`, `postcss-custom-selectors` | 내장 기능: [커스텀 미디어 및 선택자](#custom-media-and-custom-selectors)      |
+| `postcss-color-*`, `postcss-oklab-function`        | 내장 기능: [색상 변환 및 폴백](#colors)                                       |
+| `postcss-light-dark-function`                      | 내장 기능: [`light-dark()`](#light-dark)                                      |
+| `postcss-dir-pseudo-class`                         | 직접 활성화: [`rewriteDirSelector`](#dir-as-an-attribute-selector)            |
+| `postcss-focus-visible`                            | 직접 활성화: [`pseudoClasses`](#pseudo-classes-as-classes)                    |
+| `cssnano`                                          | 내장 기능: [CSS 압축기](/configuration/optimization/#optimizationminimizecss) |
+
+해당 플러그인들을 제거한 뒤, 더 이상 `postcss-loader`로 실행할 작업이 없으면 로더도 제거하세요. Tailwind CSS처럼 CSS를 생성하는 도구에는 계속 사용하세요. [Preprocessors, PostCSS and Tailwind](/guides/native-css/#preprocessors-postcss-and-tailwind)를 참고하세요.

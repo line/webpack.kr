@@ -23,9 +23,9 @@ Webpack은 다음 항목을 자체적으로 처리합니다. 이 목록에 _없�
 - **JSON**
 - **이미지, 폰트, 미디어, 텍스트 파일** — `file-loader`, `url-loader`, `raw-loader`를 대체하는 [Asset Modules](/guides/asset-modules/)
 - **WebAssembly** — [`experiments.asyncWebAssembly`](/configuration/experiments/#experiments)
-- **CSS** — 실험적인 [`experiments.css`](/configuration/experiments/#experimentscss). [지원 범위](/guides/native-css/#whats-built-in) 참고
-- **HTML** — 실험적인 [`experiments.html`](/configuration/experiments/#experimentshtml). [지원 범위](/guides/native-html/#whats-built-in) 참고
-- **TypeScript** — 실험적인 [`experiments.typescript`](/configuration/experiments/#experimentstypescript). Node.js 22.6 이상에서 타입을 제거하지만 타입 검사나 JSX 처리는 하지 않음
+- **CSS** — [`experiments.css`](/configuration/experiments/#experimentscss), 안정화되었으며 기본적으로 활성화됩니다. [지원 범위](/guides/native-css/#whats-built-in)를 참고하세요.
+- **HTML** — [`experiments.html`](/configuration/experiments/#experimentshtml), 안정화되었으며 기본적으로 활성화됩니다. [지원 범위](/guides/native-html/#whats-built-in)를 참고하세요.
+- **TypeScript** — [`experiments.typescript`](/configuration/experiments/#experimentstypescript), 타입을 제거합니다(webpack 5.113.0 이전에는 Node.js 22.6 이상, 이후에는 지원하는 모든 Node.js에서 동작). 타입 검사나 JSX 처리는 하지 않습니다.
 
 Webpack은 그 밖의 항목을 전처리할 수 있도록 [loader](/concepts/loaders)를 지원합니다. 이를 통해 JavaScript 외의 모든 정적 리소스를 번들링할 수 있으며 Node.js로 자체 loader를 쉽게 작성할 수 있습니다.
 Loader는 webpack 기능을 확장하는 별도 패키지이며 더 넓은 생태계에서 관리됩니다.
@@ -46,13 +46,13 @@ Loader는 webpack 기능을 확장하는 별도 패키지이며 더 넓은 생�
 - [`buble-loader`](https://github.com/sairion/buble-loader)는 ES2015+ 코드를 로드하고 [Bublé](https://buble.surge.sh/guide/)를 사용해 ES5로 트랜스파일 합니다.
 - [`traceur-loader`](https://github.com/jupl/traceur-loader)는 ES2015+ 코드를 로드하고 [Traceur](https://github.com/google/traceur-compiler#readme)를 사용해 ES5로 트랜스파일 합니다.
 - [`ts-loader`](https://github.com/TypeStrong/ts-loader)는 JavaScript처럼 [TypeScript](https://www.typescriptlang.org/) 2.0+를 로드합니다.
-- [`coffee-loader`](/loaders/coffee-loader)는 JavaScript처럼 [CoffeeScript](http://coffeescript.org/)를 로드합니다.
+- [`coffee-loader`](/loaders/coffee-loader)는 JavaScript처럼 [CoffeeScript](https://coffeescript.org/)를 로드합니다.
 - [`fengari-loader`](https://github.com/fengari-lua/fengari-loader/)는 [fengari](https://fengari.io/)를 사용해 Lua 코드를 로드합니다.
 - [`elm-webpack-loader`](https://github.com/elm-community/elm-webpack-loader)는 JavaScript처럼 [Elm](https://elm-lang.org/)을 로드합니다.
 
 ## Templating
 
-T> HTML은 실험적인 [`experiments.html`](/configuration/experiments/#experimentshtml)로 내장 지원하므로 일반 HTML에 대한 로더는 이 목록에 포함하지 않습니다. [Native HTML](/guides/native-html/) 가이드에서 [내장 기능](/guides/native-html/#whats-built-in)과 기존 설정을 이전하는 방법을 설명합니다. template engine에는 항상 해당 로더가 필요합니다.
+T> HTML은 안정화되어 기본적으로 활성화되는 내장 기능([`experiments.html`](/configuration/experiments/#experimentshtml))으로 지원하므로 일반 HTML에 대한 loader는 이 목록에 포함하지 않습니다. [Native HTML](/guides/native-html/) 가이드에서 [내장 기능](/guides/native-html/#whats-built-in)과 기존 설정을 이전하는 방법을 설명합니다. 템플릿 엔진에는 계속 해당 loader가 필요합니다.
 
 - [`pug-loader`](https://github.com/pugjs/pug-loader)는 Pug 및 Jade template을 로드하고 함수를 반환합니다.
 - [`markdown-loader`](https://github.com/peerigon/markdown-loader)는 Markdown을 HTML로 컴파일합니다.
@@ -64,12 +64,12 @@ T> HTML은 실험적인 [`experiments.html`](/configuration/experiments/#experim
 
 ## Styling
 
-T> CSS는 실험적인 [`experiments.css`](/configuration/experiments/#experimentscss)로 내장 지원하므로 [`css-loader`](/loaders/css-loader)와 [`style-loader`](/loaders/style-loader)를 이 목록에 포함하지 않습니다. 내장 대안이 없는 옵션을 위해 두 문서는 유지됩니다. [What's built-in](/guides/native-css/#whats-built-in)을 참고하세요. preprocessor에는 항상 해당 loader가 필요합니다.
+T> CSS는 안정화되어 기본적으로 활성화되는 내장 기능([`experiments.css`](/configuration/experiments/#experimentscss))으로 지원하므로 일반 CSS에 대한 loader는 이 목록에 포함하지 않습니다. [Native CSS](/guides/native-css/) 가이드에서 [내장 기능](/guides/native-css/#whats-built-in)과 기존 설정을 이전하는 방법을 설명합니다. preprocessor에는 계속 해당 loader가 필요합니다.
 
 - [`css-utility-loader`](https://github.com/SahilKhanWDC/css-utility-loader-webpack-.git)는 빌드 시점에 legacy CSS property를 파싱하여 최신 utility class(Tailwind)로 변환합니다.
 - [`less-loader`](/loaders/less-loader)는 LESS 파일을 로드하고 컴파일합니다.
 - [`sass-loader`](/loaders/sass-loader)는 SASS/SCSS 파일을 로드하고 컴파일합니다.
-- [`postcss-loader`](/loaders/postcss-loader)는 [PostCSS](http://postcss.org)를 사용해 CSS/SSS 파일을 로드하고 변환합니다.
+- [`postcss-loader`](/loaders/postcss-loader)는 [PostCSS](https://postcss.org)를 사용해 CSS/SSS 파일을 로드하고 변환합니다.
 - [`stylus-loader`](/loaders/stylus-loader/)는 Stylus 파일을 로드하고 컴파일합니다.
 
 ## Frameworks

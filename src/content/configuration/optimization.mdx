@@ -1,6 +1,6 @@
 ---
 title: Optimization
-description: webpack의 Optimization 설정과 사용 방법을 설명합니다.
+description: 코드 스플리팅, 내장 JavaScript·CSS·HTML·JSON·SVG 압축, 트리 셰이킹, 모듈 연결, 런타임 청크를 설정합니다.
 sort: 9
 contributors:
   - EugeneHlushko
@@ -83,6 +83,8 @@ Webpack에게 청크 ID에 사용할 알고리즘을 지정합니다. `optimizat
 | `'deterministic'` | 컴파일 간에 변경되지 않는 짧은 숫자 ID입니다. 장기 캐싱에 유용합니다. 프로덕션 모드에서 기본으로 활성화됩니다. |
 | `'size'`          | 최소 초기 다운로드 크기에 초점을 맞춘 숫자 ID입니다.                                                           |
 | `'total-size'`    | 최소 전체 다운로드 크기에 초점을 맞춘 숫자 ID입니다.                                                           |
+
+W> 사용자 지정 청크 ID에는 `constructor`, `toString`, `__proto__`와 같은 `Object.prototype`의 키를 사용하면 안 됩니다. 청크 로더는 로드된 청크를 일반 객체에 저장하므로, 이러한 ID를 가진 청크는 이미 로드된 것으로 간주되어 가져오지 않을 수 있습니다. webpack의 내장 알고리즘은 이러한 ID를 생성하지 않습니다.
 
 **webpack.config.js**
 
@@ -440,7 +442,7 @@ T> [mode](/configuration/mode/)가 어떻게 동작하는지 알아보세요.
 
 객체를 사용하면 애셋 타입별로 minification을 활성화하고 내장 minimizer를 설정할 수 있습니다. 생략한 타입은 기본값으로 최소화되며 `false`는 해당 타입만 비활성화합니다.
 
-CSS와 HTML minimizer는 각각의 내장 지원([`experiments.css`](/configuration/experiments/#experimentscss), [`experiments.html`](/configuration/experiments/#experimentshtml))이 활성화된 경우에만 실행됩니다. 해당 애셋용 minimizer가 이미 설정되어 있으면 webpack은 이를 직접 처리하지 않으므로 기존 `css-minimizer-webpack-plugin` 설정이 계속 담당합니다.
+타입은 `javascript`, `css`, `html`, `json`, `xml`(SVG 및 XML)입니다. CSS 및 HTML 압축기는 해당 내장 지원([`experiments.css`](/configuration/experiments/#experimentscss), [`experiments.html`](/configuration/experiments/#experimentshtml))이 활성화된 경우에만 실행됩니다. 해당 애셋에 이미 압축기가 설정되어 있으면 webpack은 처리를 맡기므로, 기존 `css-minimizer-webpack-plugin` 설정은 그대로 유지됩니다.
 
 **webpack.config.js**
 
@@ -449,13 +451,13 @@ export default {
   // ...
   optimization: {
     minimize: {
-      javascript: {
-        /* JavaScript minimizer에 그대로 전달 */
-      },
+      javascript: {/* JavaScript minimizer에 그대로 전달 */},
       css: {
         comments: false,
       },
       html: false,
+      json: true,
+      xml: { removeMetadata: true },
     },
   },
 };
@@ -467,24 +469,41 @@ export default {
 
 항상 적용되는 변환 외에 내장 CSS minimizer가 수행할 작업을 지정합니다. 스타일시트의 의미를 유지하는 변환은 기본적으로 활성화되며, script가 다시 읽는 텍스트를 변경하거나 애셋 압축 후 효과가 적은 변환은 명시적으로 요청할 때까지 비활성화됩니다.
 
-| 옵션                      | 타입                                                         | 기본값   | 설명                                                                                                                               |
-| ------------------------- | ------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `comments`                | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `'some'` | 유지할 주석입니다. `'some'`은 `/*!` banner와 `@license`/`@preserve`를 유지하며 pattern 또는 predicate로 규칙을 대체할 수 있습니다. |
-| `mergeLonghands`          | `boolean`                                                    | `true`   | longhand 그룹을 동일하게 설정하는 하나의 shorthand로 작성합니다.                                                                   |
-| `mergeRules`              | `boolean`                                                    | `true`   | 사이에 항목이 없는 규칙을 결합하고 prelude를 공유하는 at-rule을 병합합니다.                                                        |
-| `normalizeQuotes`         | `boolean`                                                    | `true`   | escape가 더 적은 따옴표를 사용하고 값이 단일 token이면 따옴표를 제거합니다.                                                        |
-| `reduceFunctions`         | `boolean`                                                    | `true`   | 상수 기반 `calc()`와 수학 함수, identity transform, 암시된 gradient stop, 이름 있는 easing을 계산합니다.                           |
-| `removeDeadRules`         | `boolean`                                                    | `true`   | 아무도 읽을 수 없는 규칙 또는 declaration을 제거합니다.                                                                            |
-| `shortenColors`           | `boolean`                                                    | `true`   | 각 색상을 동일한 값의 가장 짧은 표기로 작성합니다.                                                                                 |
-| `shortenMediaQueries`     | `boolean`                                                    | `true`   | target이 지원하면 media feature를 range 표기로 작성합니다.                                                                         |
-| `shortenNumbers`          | `boolean`                                                    | `true`   | 각 숫자를 동일한 값의 가장 짧은 표기로 작성합니다.                                                                                 |
-| `shortenSelectors`        | `boolean`                                                    | `true`   | selector를 동일하면서 더 짧은 형태로 재작성합니다.                                                                                 |
-| `shortenValues`           | `boolean`                                                    | `true`   | property 문법이 허용하는 가장 짧은 형태로 값을 작성합니다.                                                                         |
-| `vendorPrefixes`          | `boolean`                                                    | `true`   | [browserslist](/configuration/target/) target에 필요한 vendor prefix를 추가하고 불필요한 것은 제거합니다.                          |
-| `convertLengthUnits`      | `boolean`                                                    | `false`  | 길이를 정확히 같은 더 짧은 단위로 재작성합니다(`16px` → `1pc`).                                                                    |
-| `rewriteCustomProperties` | `boolean`                                                    | `false`  | 기본적으로 작성된 그대로 유지하는 custom property 값을 줄입니다.                                                                   |
+| 옵션                         | 타입                                                         | 기본값      | 설명                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `comments`                   | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `'some'`    | 유지할 주석을 지정합니다. `'some'`은 `/*!` 배너와 `@license` / `@preserve`를 유지하며, 패턴이나 조건 함수를 지정하면 이 규칙을 대체합니다.                                                                                                                                                                                                                                                                                                                                           |
+| `charset`                    | `'auto' \| false`                                            | `'auto'`    | <Badge text="5.112.0+" /> 출력에 ASCII가 아닌 문자가 포함된 경우에만 `.css` 애셋의 시작에 `@charset "UTF-8"`을 씁니다. `false`는 `@charset`을 쓰지 않고 이스케이프된 보충 평면 문자(아이콘 폰트의 `content: "\F0A86"` 등)를 문자 자체로 출력합니다. 스타일시트를 항상 UTF-8로 제공하거나 링크하는 경우에만 설정하세요.                                                                                                                                                               |
+| `colorFallbacks`             | `boolean`                                                    | `true`      | <Badge text="5.111.0+" /> browserslist 타깃이 지원하지 않는 색상 앞에 지원하는 표기의 대체 선언을 추가합니다(`oklch()` 앞에 16진수 폴백 추가).                                                                                                                                                                                                                                                                                                                                       |
+| `foldCase`                   | `boolean`                                                    | `true`      | <Badge text="5.111.0+" /> at-rule, 프로퍼티, 가상 선택자, 함수, 단위, 키워드 이름을 소문자로 씁니다. 작성자가 지정한 이름은 유지합니다.                                                                                                                                                                                                                                                                                                                                              |
+| `lowerUnsupported`           | `boolean`                                                    | `true`      | <Badge text="5.111.0+" /> browserslist 타깃이 지원하지 않는 표기를 지원하는 동등한 표기로 바꿉니다(`inset`을 개별 속성으로, 미디어 범위를 `min-`/`max-`로 변환하는 등).                                                                                                                                                                                                                                                                                                              |
+| `mergeLonghands`             | `boolean`                                                    | `true`      | 관련된 개별 속성들을 하나의 단축 속성으로 씁니다.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `mergeRules`                 | `boolean`                                                    | `true`      | 사이에 다른 규칙이 없는 규칙들을 합치고, 전제부가 같은 at-rule을 합칩니다.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `normalizeQuotes`            | `boolean`                                                    | `true`      | 이스케이프가 더 적게 필요한 따옴표를 사용하며, 따옴표 없이도 값이 하나의 토큰으로 유지되면 따옴표를 제거합니다.                                                                                                                                                                                                                                                                                                                                                                      |
+| `reduceFunctions`            | `boolean`                                                    | `true`      | 상수에 대한 `calc()` 및 기타 수학 연산, 항등 변환, 추론 가능한 그레이디언트 색상 정지점, 이름으로 지정된 이징을 계산합니다.                                                                                                                                                                                                                                                                                                                                                          |
+| `removeDeadRules`            | `boolean`                                                    | `true`      | 어디에서도 사용되지 않는 규칙이나 선언을 제거합니다.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `reorderDeclarations`        | `boolean`                                                    | `true`      | <Badge text="5.112.0+" /> 규칙의 선언을 프로퍼티 계열별로 일정한 순서로 출력하여, 같은 내용을 설정하는 블록의 형태를 맞추고 압축 크기를 줄입니다. 상대 순서가 동작에 영향을 주는 선언(프로퍼티와 폴백, 단축 속성과 개별 속성, 논리 방향과 물리 방향)은 순서를 유지합니다.                                                                                                                                                                                                            |
+| `rewriteEscapes`             | `boolean`                                                    | `true`      | <Badge text="5.111.0+" /> 이스케이프된 식별자를 같은 대상을 가리키는 가장 짧은 형태로 씁니다(`grid-area:\66oot` → `grid-area:foot`).                                                                                                                                                                                                                                                                                                                                                 |
+| `shortenColors`              | `boolean`                                                    | `true`      | 각 색상을 같은 값을 나타내는 가장 짧은 표기로 씁니다.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `shortenMediaQueries`        | `boolean`                                                    | `true`      | 타깃이 범위 구문을 지원하면 미디어 특성을 범위 구문으로 씁니다.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `shortenNumbers`             | `boolean`                                                    | `true`      | 각 숫자를 같은 값을 나타내는 가장 짧은 표기로 씁니다.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `shortenSelectors`           | `boolean`                                                    | `true`      | 선택자를 의미가 같고 더 짧은 선택자로 다시 작성합니다.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `shortenValues`              | `boolean`                                                    | `true`      | 프로퍼티의 문법이 허용하는 가장 짧은 형태로 값을 씁니다.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `vendorPrefixes`             | `boolean`                                                    | `true`      | [browserslist](/configuration/target/) 타깃에 맞춰 벤더 접두사를 관리합니다. 선택한 브라우저에 필요한 접두사를 추가하고 나머지는 제거합니다.                                                                                                                                                                                                                                                                                                                                         |
+| `convertLengthUnits`         | `boolean`                                                    | `false`     | 길이를 정확히 같은 값을 나타내는 더 짧은 단위로 바꿉니다(`16px` → `1pc`).                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `convertApproximateColors`   | `boolean`                                                    | `false`     | <Badge text="5.112.0+" /> 극좌표 또는 Lab 색상(`oklch()`, `lab()`, `hwb()` 등)을 16진수로 근사할 수밖에 없는 경우에도 가장 가까운 16진수로 씁니다. `shortenColors`는 16진수로 정확히 표현할 수 있는 모든 색상을 이미 변환합니다. 이 옵션은 반올림 경계에 있는 채널과 16진수로는 클리핑할 수밖에 없는 sRGB 색역 밖의 색상도 변환합니다.                                                                                                                                               |
+| `customMedia`                | `boolean`                                                    | `false`     | <Badge text="5.112.0+" /> `@custom-media`를 해석합니다(`@custom-media --wide (width>400px)`와 `@media (--wide)`를 `@media (width>400px)`로 변환). [`module.parser.css.customMedia`](/configuration/module/#moduleparsercsscustommedia)는 webpack이 파싱하는 모든 스타일시트에 이미 이를 적용하므로, 이 옵션은 `asset/resource`로 출력되거나 복사되는 등 파싱 없이 압축기에 도달한 `.css` 애셋에 사용합니다.                                                                          |
+| `customSelectors`            | `boolean`                                                    | `false`     | <Badge text="5.112.0+" /> `@custom-selector`를 해석하며, 타깃이 `:is()`를 지원하면 이름이 가리키는 목록을 `:is(…)`로 씁니다. `customMedia`와 마찬가지로 webpack이 파싱하지 않은 스타일시트에 사용합니다.                                                                                                                                                                                                                                                                             |
+| `dropOverriddenDeclarations` | `boolean`                                                    | `false`     | <Badge text="5.112.0+" /> browserslist 타깃을 선택하지 않아도 현재의 Chromium, Gecko, WebKit을 가정하여 같은 블록의 뒤쪽 선언이 덮어쓰는 선언을 제거합니다. 타깃이 있으면 선택한 모든 브라우저가 뒤쪽 값을 지원하는 경우 이미 제거됩니다. 폴백 쌍이 사라집니다. `color:#c65d06;color:lab(50% 100 -100)`에서는 16진수 값이 제거됩니다.                                                                                                                                                |
+| `extractComments`            | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `undefined` | <Badge text="5.112.0+" /> `.css` 애셋의 주석을 압축기가 JavaScript용으로 작성하는 `[file].LICENSE.txt`로 옮기고, 이를 가리키는 한 줄 배너를 남깁니다. terser와 같은 값을 받습니다. `true` / `'some'`은 `/*!` 배너와 `@preserve` / `@lic` 주석을, `'all'`은 모든 주석을, 패턴이나 `({ value, line, col }) => boolean` 조건 함수는 일치하는 주석을 옮깁니다. 지정하지 않으면 압축기 플러그인 자체의 `extractComments`가 적용됩니다. 인라인 `<style>`과 `style=""`은 주석을 유지합니다. |
+| `mergeDistantRules`          | `boolean`                                                    | `false`     | <Badge text="5.111.0+" /> 중간에 다른 규칙이 있어도 같은 블록을 출력하는 뒤쪽 규칙의 선택자를 앞쪽 규칙에 추가합니다. 캐스케이드 순서가 바뀌므로 기본적으로 비활성화됩니다.                                                                                                                                                                                                                                                                                                          |
+| `pseudoClasses`              | `object`                                                     | `undefined` | <Badge text="5.111.0+" /> 일반 클래스로 바꿔 쓸 가상 클래스입니다(`{ "focus-visible": "focus-visible" }`). 해당 가상 클래스를 지원하지 않는 엔진에서 스크립트가 클래스를 적용할 수 있습니다.                                                                                                                                                                                                                                                                                         |
+| `rewriteCustomProperties`    | `boolean`                                                    | `false`     | 커스텀 프로퍼티 값을 줄입니다. 그렇지 않으면 작성된 그대로 출력합니다.                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `rewriteDirSelector`         | `boolean`                                                    | `false`     | <Badge text="5.111.0+" /> browserslist 타깃이 지원하지 않는 `:dir()`을 동작이 유사한 `[dir]` 속성 선택자로 씁니다.                                                                                                                                                                                                                                                                                                                                                                   |
+| `unusedSymbols`              | `string[]`                                                   | `undefined` | <Badge text="5.111.0+" /> 프로젝트 전체 분석에서 사용되지 않는 것으로 확인된 클래스, ID, `@keyframes`, 커스텀 프로퍼티 이름입니다. 압축기가 이를 제거합니다.                                                                                                                                                                                                                                                                                                                         |
 
-T> `vendorPrefixes`는 `browserslist` [target](/configuration/target/)에서만 적용됩니다. 다른 target에는 prefix를 지정할 브라우저 정보가 없습니다.
+T> 5.111.0에 추가된 `resolveCustomAtRules`는 5.112.0에서 `customMedia`와 `customSelectors`로 분리되었습니다.
+
+T> `vendorPrefixes`, `lowerUnsupported`, `colorFallbacks`, `removeDeadRules`는 [browserslist](/configuration/target/) 타깃을 따릅니다. webpack 5.112.0부터는 `"web"`처럼 브라우저를 지정하지 않는 타깃을 browserslist의 `defaults` 쿼리에 맞춰 압축합니다. 각 변환의 예제는 [CSS Browser Targets](/guides/css-browser-targets/)를 참고하세요.
 
 #### optimization.minimize.html
 
@@ -492,27 +511,27 @@ T> `vendorPrefixes`는 `browserslist` [target](/configuration/target/)에서만 
 
 내장 HTML minimizer가 수행할 작업을 지정합니다. CSS와 마찬가지로 문서 DOM을 유지하는 작업은 기본 활성화되며 script나 selector가 다시 읽는 값을 변경하는 변환은 명시적으로 활성화해야 합니다.
 
-| 옵션                            | 타입                                                         | 기본값    | 설명                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------- |
-| `collapseBooleanAttributes`     | `boolean`                                                    | `true`    | `disabled="disabled"`를 명세가 정규화하는 속성 이름만 남긴 형태로 작성합니다.                                 |
-| `collapseWhitespace`            | `boolean \| 'conservative' \| 'smart' \| 'all'`              | `true`    | 연속 공백을 축소합니다. `'smart'`는 block 요소 가장자리, `'all'`은 모든 text node 가장자리 공백도 제거합니다. |
-| `comments`                      | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `'some'`  | 유지할 주석입니다. HTML parser가 읽는 주석은 동작하지 않으므로 `'some'`은 아무것도 유지하지 않습니다.         |
-| `minifyJson`                    | `boolean`                                                    | `true`    | JSON `<script>` token 사이 공백을 제거하고 literal은 byte 단위로 복사합니다.                                  |
-| `minifyStyles`                  | `boolean`                                                    | `true`    | 위의 `css` 옵션으로 인라인 `<style>`과 모든 `style=""`에 CSS minimizer를 실행합니다.                          |
-| `normalizeAttributeQuotes`      | `boolean`                                                    | `true`    | 비용이 가장 적은 구분자로 속성 값을 작성합니다.                                                               |
-| `normalizeEnumeratedAttributes` | `boolean`                                                    | `true`    | 열거 속성 값을 해당 keyword로 축약합니다.                                                                     |
-| `normalizeListAttributes`       | `boolean`                                                    | `true`    | 목록 형태 속성 값(`class`, `rel`, `srcset`, viewport `content` 등)을 정규화합니다.                            |
-| `normalizeNumericAttributes`    | `boolean`                                                    | `true`    | 해당 규칙이 읽는 단일 방식으로 정수 속성을 작성합니다.                                                        |
-| `removeImpliedTags`             | `boolean \| 'smart' \| 'all'`                                | `'smart'` | 생략할 수 있는 `<html>`/`<head>`/`<body>` shell의 범위입니다.                                                 |
-| `removeOptionalTags`            | `boolean`                                                    | `true`    | parser가 암시할 수 있는 다른 태그를 생략합니다.                                                               |
-| `mergeStyles`                   | `boolean`                                                    | `false`   | 인접한 `<style>` 요소를 하나의 sheet로 출력합니다.                                                            |
-| `minifyConditionalComments`     | `boolean`                                                    | `false`   | downlevel-hidden conditional comment 내부 마크업을 최소화합니다.                                              |
-| `minifySrcdoc`                  | `boolean`                                                    | `false`   | `<iframe srcdoc>`의 문서를 최소화합니다.                                                                      |
-| `removeEmptyAttributes`         | `boolean`                                                    | `false`   | 빈 값이 속성 부재와 동일한 상태를 만드는 속성을 제거합니다.                                                   |
-| `removeEmptyElements`           | `boolean`                                                    | `false`   | child와 속성이 없는 요소를 제거합니다.                                                                        |
-| `removeRedundantAttributes`     | `boolean \| 'smart' \| 'all'`                                | `false`   | 값이 요소 자체 기본값인 속성을 제거합니다. `'smart'`는 렌더링되지 않는 marker만 처리합니다.                   |
-| `sortAttributes`                | `boolean`                                                    | `false`   | 페이지 사이의 공유 구간이 더 잘 압축되도록 속성을 고정 순서로 출력합니다.                                     |
-| `sortTokenLists`                | `boolean`                                                    | `false`   | 같은 이유로 set 형태 token 목록(`class`, `rel` 등)을 token 순서로 출력합니다.                                 |
+| 옵션                            | 타입                                                         | 기본값      | 설명                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `collapseBooleanAttributes`     | `boolean \| 'all'`                                           | `true`      | `disabled="disabled"`를 명세에서 정규화하는 속성 이름만으로 씁니다. `'all'` <Badge text="5.111.0+" />은 `checked="false"`를 포함한 다른 값도 다시 작성합니다.                                                                                                                                                            |
+| `comments`                      | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `'some'`    | 유지할 주석을 지정합니다. HTML 파서가 읽는 모든 주석은 동작에 영향을 주지 않으므로 `'some'`은 주석을 유지하지 않습니다.                                                                                                                                                                                                  |
+| `extractComments`               | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `undefined` | <Badge text="5.112.0+" /> `.html` 애셋의 주석을 해당 `[file].LICENSE.txt`로 옮깁니다. doctype이 맨 앞에 유지되도록 문서 끝에 `<!-- … -->` 배너를 남깁니다. `minimize.css.extractComments`와 같은 값을 받습니다. 조건부 주석, 서버 사이드 include, `<?…?>` 지시문은 코드이므로 옮기지 않습니다.                           |
+| `normalizeAttributeQuotes`      | `boolean`                                                    | `true`      | 가장 짧게 표현할 수 있는 구분자로 속성값을 씁니다.                                                                                                                                                                                                                                                                       |
+| `normalizeEnumeratedAttributes` | `boolean`                                                    | `true`      | 열거형 속성값을 해당 키워드로 정규화합니다.                                                                                                                                                                                                                                                                              |
+| `normalizeListAttributes`       | `boolean`                                                    | `true`      | 목록 형태의 속성값(`class`, `rel`, `srcset`, 뷰포트 `content` 등)을 정규화합니다.                                                                                                                                                                                                                                        |
+| `normalizeNumericAttributes`    | `boolean`                                                    | `true`      | 정수 속성을 해당 속성의 해석 규칙에 맞는 단일 형태로 씁니다.                                                                                                                                                                                                                                                             |
+| `normalizeUrlAttributes`        | `boolean`                                                    | `true`      | <Badge text="5.111.0+" /> URL 해석 시 무시되는 URL 속성값(`href`, `src`, `action` 등) 앞뒤의 ASCII 공백을 제거합니다.                                                                                                                                                                                                    |
+| `removeImpliedTags`             | `boolean \| 'smart' \| 'all'`                                | `'smart'`   | `<html>` / `<head>` / `<body>` 외곽 구조를 얼마나 생략할 수 있는지 지정합니다.                                                                                                                                                                                                                                           |
+| `removeOptionalTags`            | `boolean`                                                    | `true`      | 파서가 추론할 수 있는 다른 태그를 생략합니다.                                                                                                                                                                                                                                                                            |
+| `collapseWhitespace`            | `boolean \| 'conservative' \| 'smart' \| 'all'`              | `false`     | 연속된 공백을 축소합니다. `true`는 `'conservative'`를 의미하며 공백을 완전히 제거하지 않습니다. `'smart'`는 블록 요소 경계의 공백도 제거하고, `'all'`은 모든 텍스트 노드 경계에서 제거합니다. `textContent`와 압축기가 확인할 수 없는 CSS(`white-space: pre`)가 연속 공백을 그대로 사용하므로 기본적으로 비활성화됩니다. |
+| `mergeScripts`                  | `boolean`                                                    | `false`     | <Badge text="5.111.0+" /> 인접한 일반 `<script>` 요소들을 `;`로 연결하여 하나로 출력합니다.                                                                                                                                                                                                                              |
+| `mergeStyles`                   | `boolean`                                                    | `false`     | 인접한 `<style>` 요소들을 하나의 스타일시트로 출력합니다.                                                                                                                                                                                                                                                                |
+| `minifyConditionalComments`     | `boolean`                                                    | `false`     | downlevel-hidden 조건부 주석 안의 마크업을 압축합니다.                                                                                                                                                                                                                                                                   |
+| `removeEmptyAttributes`         | `boolean`                                                    | `false`     | 빈 값일 때와 속성이 없을 때의 상태가 같은 속성을 제거합니다.                                                                                                                                                                                                                                                             |
+| `removeEmptyElements`           | `boolean`                                                    | `false`     | 자식과 속성이 모두 없는 요소를 제거합니다.                                                                                                                                                                                                                                                                               |
+| `removeRedundantAttributes`     | `boolean \| 'smart' \| 'all'`                                | `false`     | 값이 요소 자체의 기본값과 같은 속성을 제거합니다. `'smart'`는 렌더링에 영향을 주지 않는 마커만 처리합니다.                                                                                                                                                                                                               |
+| `sortAttributes`                | `boolean`                                                    | `false`     | 여러 페이지에서 공통 부분이 더 잘 압축되도록 속성을 일정한 순서로 출력합니다.                                                                                                                                                                                                                                            |
+| `sortTokenLists`                | `boolean`                                                    | `false`     | 같은 이유로 집합 형태의 토큰 목록(`class`, `rel` 등)을 토큰 순서대로 출력합니다.                                                                                                                                                                                                                                         |
 
 **webpack.config.js**
 
@@ -541,7 +560,186 @@ W> 이 옵션은 webpack이 기본 설치하는 minimizer를 설정합니다. [`
 
 `false` `object`
 
-JavaScript minimizer에 그대로 전달되며 기본값은 `{ compress: { passes: 2 } }`입니다. `false`는 CSS와 HTML minification을 유지하면서 JavaScript만 비활성화합니다.
+JavaScript 압축기에 그대로 전달하며 기본값은 `{ compress: { passes: 2 } }`입니다. `false`는 CSS와 HTML 압축을 유지하면서 JavaScript 압축만 비활성화합니다. 객체에는 `compress`, `mangle`, `format`, `parse`, `sourceMap`, `module`, `ecma`, `toplevel`, `keepClassnames`, `keepFnames` 등 [terser 옵션](https://terser.org/docs/options/)을 지정할 수 있습니다.
+
+webpack 5.112.0부터 [`experiments.futureDefaults`](/configuration/experiments/#experimentsfuturedefaults)를 사용하면 terser 대신 자체 terser 호환 압축기로 JavaScript를 압축하므로 기존 terser 설정이 계속 동작합니다. `futureDefaults`가 없으면 terser가 압축합니다. webpack 5.113.0부터 내장 압축기는 `compress` 옵션인 `pure_funcs`, `pure_getters`, `drop_console`, `global_defs`, `top_retain`, `unused`, `inline`, `keep_fargs`도 반영하며, 같은 패스에서 소스맵을 작성합니다.
+
+webpack 5.113.0부터 옵션 이름을 camelCase(`dropConsole`, `pureFuncs`, `globalDefs`, `keepFnames` 등)로 쓸 수 있습니다. terser의 snake_case 이름도 별칭으로 계속 허용하며, 두 표기를 모두 지정하면 camelCase가 우선합니다. terser가 압축할 때는 webpack이 이름을 다시 변환하여 전달합니다.
+
+**webpack.config.js**
+
+```js
+export default {
+  mode: "production",
+  optimization: {
+    minimize: {
+      javascript: {
+        // camelCase 이름은 webpack 5.113.0 이상에서 지원합니다. 이전 버전에서는
+        // drop_console, pure_funcs, global_defs를 사용하세요.
+        compress: {
+          passes: 3,
+          dropConsole: ["log", "debug"],
+          pureFuncs: ["assert"],
+          globalDefs: { DEBUG: false },
+        },
+        mangle: { keepClassnames: true },
+        format: { comments: false },
+      },
+    },
+  },
+};
+```
+
+#### optimization.minimize.json
+
+`boolean`
+
+<Badge text="5.112.0+" />
+
+출력된 `.json` 애셋을 공백 없이 다시 직렬화하여 압축합니다. [`experiments.futureDefaults`](/configuration/experiments/#experimentsfuturedefaults)를 사용하면 기본값은 `true`이고, 그렇지 않으면 `false`입니다. 복사되거나 [애셋 모듈](/guides/asset-modules/)로 출력되는 JSON 파일의 크기를 줄이려면 명시적으로 활성화하세요.
+
+```js
+export default {
+  optimization: {
+    minimize: {
+      json: true,
+    },
+  },
+};
+```
+
+#### optimization.minimize.xml
+
+`false` `object`
+
+<Badge text="5.112.0+" />
+
+webpack의 내장 SVG 압축기로 출력된 `.svg` 및 `.xml` 애셋(SVG 아이콘, 스프라이트, 일러스트와 기타 XML)을 압축합니다. 따라서 일반적인 아이콘 처리 과정에는 `svgo`, `svgo-loader`, `image-minimizer-webpack-plugin`이 필요하지 않습니다. 객체를 지정하거나 [`experiments.futureDefaults`](/configuration/experiments/#experimentsfuturedefaults)를 설정하지 않으면 비활성화되며, `false`로 비활성화할 수 있습니다.
+
+CSS나 HTML의 SVG `data:` URL에도 같은 옵션이 적용됩니다. HTML 페이지에 인라인으로 삽입된 `<svg>`에는 `removeMetadata`, `shortenNumbers`, `shortenPathData`가 적용됩니다. SVG 또는 XHTML 문서 내부의 스타일시트는 타깃 브라우저에 맞춰 [`minimize.css`](#optimizationminimizecss) 옵션으로 압축합니다.
+
+CSS 및 HTML과 마찬가지로 정확히 같은 이미지를 그리는 변환은 기본적으로 활성화됩니다. 스크립트, 스타일시트, 보조 기술, 다른 문서가 관찰할 수 있는 내용(ID, 요소 타입, 속성 유무, 반올림된 도형, 메타데이터)을 바꾸는 변환은 직접 요청하기 전까지 비활성화됩니다. 문서에 스타일시트, 스크립트, 애니메이션, DTD가 있을 때 안전하지 않은 옵션은 명시된 조건에 따라 자동으로 해당 문서를 건너뜁니다.
+
+**기본적으로 활성화** <Badge text="5.113.0+" />
+
+| 옵션                     | 타입                                                         | 기본값   | 설명                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | `boolean`                                                    | `true`   | SVG 컨테이너에서 렌더링에 영향을 주지 않는 공백만 있는 텍스트를 제거합니다. 텍스트 콘텐츠와 외부 콘텐츠의 공백은 유지하며, 스타일시트가 `:empty`를 사용하면 공백을 유지합니다.                |
+| `removeUnusedNamespaces` | `boolean`                                                    | `true`   | 이름이나 값에서 사용하지 않는 접두사 네임스페이스 선언(`xmlns:sketch`, `xmlns:inkscape` 등)을 제거합니다.                                                                                     |
+| `shortenColors`          | `boolean`                                                    | `true`   | 불투명한 표현 색상을 가장 짧은 표기로 씁니다(`fill="#ff0000"` → `fill="red"`). 페인트 서버와 `context-fill` / `context-stroke`는 유지합니다.                                                  |
+| `shortenNumbers`         | `boolean`                                                    | `true`   | 반올림 없이 도형과 변환의 숫자 및 구분자를 줄입니다(`0.50` → `.5`).                                                                                                                           |
+| `shortenPathData`        | `boolean`                                                    | `true`   | 반올림 없이 경로 데이터의 숫자, 반복 명령, 구분자를 줄이고, 외부에서 확인할 수 없는 경우 아무것도 그리지 않는 구간을 제거합니다.                                                              |
+| `comments`               | `boolean \| 'all' \| 'some' \| string \| RegExp \| function` | `'some'` | 유지할 주석을 지정합니다. `'some'`은 `!`로 시작하거나 `@license` / `@preserve`가 표시된 법적 고지 주석을 유지합니다. `true` / `'all'`은 모든 주석을, `false`는 어떤 주석도 유지하지 않습니다. |
+
+**정밀도와 도형** <Badge text="5.113.0+" />
+
+| 옵션                   | 타입                 | 기본값      | 설명                                                                                                                                                                                                                                                   |
+| ---------------------- | -------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `precision`            | `number`             | `undefined` | `shortenNumbers`와 `shortenPathData`가 적용되는 곳에서 도형, 경로 데이터, 변환, 표현 속성의 숫자를 지정한 소수 자릿수(0–15)로 반올림합니다. 점의 최종 위치를 기준으로 반올림하므로 오차가 누적되지 않습니다. svgo는 소수점 셋째 자리까지 반올림합니다. |
+| `anglePrecision`       | `number`             | `undefined` | `convertTransforms`와 함께 사용하여 svgo의 `degPrecision`처럼 회전각을 지정한 소수 자릿수로 반올림합니다.                                                                                                                                              |
+| `convertTransforms`    | `boolean`            | `false`     | 각 변환 목록을 `precision` 범위 안에서 일치하는 가장 짧은 목록으로 재구성합니다(`matrix()`를 `rotate(-45 261.757 -252.243)`로 바꿀 수 있습니다).                                                                                                       |
+| `applyTransforms`      | `boolean`            | `false`     | 경로의 `transform`을 경로 데이터에 반영하고, 변환이 크기를 바꾸는 선도 함께 조정합니다. ID, 스타일, 마커, 클립 경로, 마스크, 필터, `url()` 페인트가 있는 경로는 건너뜁니다.                                                                            |
+| `convertCurvesToArcs`  | `boolean \| 'loose'` | `false`     | `shortenPathData`와 함께 사용하여 원과의 차이가 `precision` 이내인 3차 곡선을 호로, 다른 3차 곡선을 2차 곡선으로, 거의 평평한 호를 직선으로 씁니다. `'loose'`는 svgo의 `makeArcs`처럼 근사합니다.                                                      |
+| `convertShapes`        | `boolean`            | `false`     | `<line>`, `<polyline>`, `<polygon>`을 좌표가 같고 더 짧은 `<path>`로, 두 반지름이 같은 타원을 원으로 씁니다.                                                                                                                                           |
+| `mergePaths`           | `boolean`            | `false`     | 같은 페인트를 사용하는 인접한 선 중 축에 정렬되고 서로 겹치지 않는 선을 하나의 경로로 합칩니다.                                                                                                                                                        |
+| `mergeDisjointPaths`   | `boolean`            | `false`     | 모양에 관계없이 속성이 같고 선 두께를 포함한 경계가 겹치지 않는 인접 경로를 합칩니다. 안티앨리어싱으로 공유 경계의 픽셀이 다르게 혼합될 수 있습니다.                                                                                                   |
+| `reusePaths`           | `boolean`            | `false`     | 중복된 말단 경로를 반복하는 대신 `<use href>`로 참조합니다.                                                                                                                                                                                            |
+| `removeOffCanvasPaths` | `boolean`            | `false`     | 루트 `viewBox` 바깥에 완전히 위치한 이름 없는 경로를 제거합니다. 가로세로 비율이 다른 뷰포트에서는 여전히 보일 수 있습니다.                                                                                                                            |
+
+**구조와 스타일** <Badge text="5.113.0+" />
+
+| 옵션                          | 타입       | 기본값      | 설명                                                                                                                                                                                              |
+| ----------------------------- | ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cleanupIds`                  | `boolean`  | `false`     | 문서 내부에서 참조하지 않는 ID를 제거하고 나머지는 줄이며, `href`, `url()`, ID 목록 참조를 다시 작성합니다. 외부에서 사용하는 스프라이트의 `icons.svg#name`이나 `getElementById` 참조가 깨집니다. |
+| `cleanupStructure`            | `boolean`  | `false`     | 그룹을 축소하고, 모든 자식이 공유하는 상속 속성을 상위로 옮기며, 표현 선언을 인라인으로 삽입하고, 빈 텍스트, 이름 없는 정의, 중복 속성을 제거합니다.                                              |
+| `inlineStyles`                | `boolean`  | `false`     | 결과 크기가 늘어나지 않으면 `<style>` 규칙을 일치하는 요소의 `style` 속성으로 캐스케이드 순서에 따라 옮긴 뒤 스타일시트와 해당 클래스들을 제거합니다.                                             |
+| `inlineStylePseudoClasses`    | `string[]` | `undefined` | `inlineStyles`와 함께 사용하여 svgo의 `usePseudos`처럼 지정한 가상 클래스(예: `:hover`)가 항상 적용되는 것으로 간주하고 해당 규칙도 인라인으로 삽입합니다.                                        |
+| `collapseAttributeWhitespace` | `boolean`  | `false`     | svgo의 `cleanupAttrs`처럼 모든 속성값의 앞뒤 공백을 제거하고 내부의 연속 공백을 축소합니다.                                                                                                       |
+| `removeEmptyAttributes`       | `boolean`  | `false`     | 빈 `class`, `id`, `style`과 값이 비어 있으면 없는 것으로 해석되는 기타 속성을 제거합니다.                                                                                                         |
+| `removeEmptyElements`         | `boolean`  | `false`     | 빈 `<g>` 및 `<defs>` 컨테이너를 제거합니다.                                                                                                                                                       |
+| `removeHiddenElements`        | `boolean`  | `false`     | `display="none"`, 투명도 0, 크기 0인 도형, 채우기와 선을 모두 그리지 않는 도형 등 ID가 없고 아무것도 렌더링하지 않는 콘텐츠를 제거합니다.                                                         |
+| `sortAttributes`              | `boolean`  | `false`     | <Badge text="5.112.0+" /> 공통 부분이 더 잘 압축되도록 문서에서 가장 자주 쓰는 속성 이름을 먼저 출력합니다.                                                                                       |
+| `sortDefinitions`             | `boolean`  | `false`     | `<defs>` 내부의 인접한 리소스 정의를 타입과 ID로 정렬합니다.                                                                                                                                      |
+| `sortSymbols`                 | `boolean`  | `false`     | 인접한 `<symbol>` 정의를 ID로 정렬합니다.                                                                                                                                                         |
+
+**콘텐츠 제거** <Badge text="5.113.0+" />
+
+| 옵션                         | 타입                                  | 기본값      | 설명                                                                                                                                                                                 |
+| ---------------------------- | ------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `removeDimensions`           | `boolean`                             | `false`     | 이미지가 박스 크기에 맞춰 조정되도록 루트의 `width`와 `height`를 제거하고, `viewBox`가 없으면 그 값으로 생성합니다.                                                                  |
+| `removeViewBox`              | `boolean`                             | `false`     | 일반 `width`와 `height`를 반복하는 루트 `viewBox`를 제거합니다. 이후 CSS로 크기를 바꿔도 이미지가 확대·축소되지 않습니다.                                                            |
+| `removeDoctype`              | `boolean`                             | `false`     | 내부 서브셋이 없는 DOCTYPE을 제거합니다.                                                                                                                                             |
+| `removeMetadata`             | `boolean`                             | `false`     | 라이선스 정보가 포함될 수 있는 `<metadata>` 요소를 제거합니다.                                                                                                                       |
+| `removeEditorData`           | `boolean`                             | `false`     | 알려진 편집기 네임스페이스(Inkscape, Sodipodi, Illustrator, Sketch, Figma 등)의 요소와 속성을 제거합니다.                                                                            |
+| `removeTitles`               | `boolean`                             | `false`     | 보조 기술과 툴팁에 이미지 이름을 제공하는 `<title>` 요소를 제거합니다.                                                                                                               |
+| `removeDescriptions`         | `boolean`                             | `false`     | 보조 기술에 이미지 설명을 제공하는 `<desc>` 요소를 제거합니다.                                                                                                                       |
+| `removeScripts`              | `boolean`                             | `false`     | 코드를 실행하면 안 되는 SVG에서 `<script>`, 이벤트 핸들러 속성, `javascript:` URL, HTML 또는 SVG `data:` 문서로 향하는 링크를 제거합니다.                                            |
+| `removeRasterImages`         | `boolean`                             | `false`     | JPEG, PNG, GIF 이미지를 참조하는 `<image>` 요소를 제거합니다.                                                                                                                        |
+| `removeUnknownElements`      | `boolean`                             | `false`     | 어떤 SVG 명세에도 정의되지 않은 SVG 네임스페이스의 요소를 제거합니다.                                                                                                                |
+| `removeUnknownAttributes`    | `boolean \| 'unsafe'`                 | `false`     | SVG, ARIA, 애니메이션 명세에 정의되지 않은 접두사 없는 속성을 제거하며 `data-`, `aria-`, `role`, 이벤트 핸들러는 유지합니다. `'unsafe'`는 `role`도 제거합니다.                       |
+| `removeDeprecatedAttributes` | `boolean \| 'unsafe'`                 | `false`     | `xml:lang`을 `lang`으로 씁니다. `'unsafe'`는 대신 `xml:lang`을 제거합니다.                                                                                                           |
+| `removeXlink`                | `boolean`                             | `false`     | XLink 네임스페이스를 제거할 수 있도록 `xlink:href`를 SVG 2의 `href`로 씁니다(`xlink:show` / `xlink:title`도 SVG 2 형식으로 변환). SVG 2 이전 브라우저에는 `xlink:href`가 필요합니다. |
+| `removeElements`             | `{ id?: string[], class?: string[] }` | `undefined` | 지정한 ID나 클래스를 가진 요소를 콘텐츠와 함께 제거합니다.                                                                                                                           |
+| `removeAttributes`           | `string[]`                            | `undefined` | `element:attribute:value` 패턴과 일치하는 속성을 제거합니다. 각 부분은 대소문자를 구분하지 않는 정규 표현식이며, `*` 또는 생략된 부분은 모든 값과 일치합니다.                        |
+
+이미지로만 사용하는 아이콘을 위한 svgo 스타일의 설정입니다.
+
+**webpack.config.js**
+
+```js
+export default {
+  mode: "production",
+  module: {
+    rules: [{ test: /\.svg$/, type: "asset/resource" }],
+  },
+  optimization: {
+    minimize: {
+      xml: {
+        precision: 3,
+        convertTransforms: true,
+        convertShapes: true,
+        cleanupIds: true,
+        cleanupStructure: true,
+        inlineStyles: true,
+        removeMetadata: true,
+        removeEditorData: true,
+        removeDoctype: true,
+        removeXlink: true,
+      },
+    },
+  },
+};
+```
+
+W> `sprite.svg#icon-name`으로 참조하는 스프라이트와 스크립트가 ID로 접근하는 SVG에서는 `cleanupIds`를 비활성화하세요. 접근 가능한 이름을 제공하는 SVG에서는 `removeTitles` / `removeDescriptions`를 비활성화하세요.
+
+T> `comments` 조건 함수는 소스 형태로 압축기의 worker 풀에 전달되므로 외부 스코프의 값을 참조하면 안 됩니다.
+
+## optimization.minimizeOptions
+
+`object`
+
+<Badge text="5.110.0+" />
+
+위와 같은 애셋 타입별 객체를 [`optimization.minimize`](#optimizationminimize)와 별도로 설정합니다. `minimize`에 객체를 전달하는 방식은 축약형입니다. webpack은 `minimize: { css: … }`를 `minimize: true`와 `minimizeOptions: { css: … }`로 정규화하므로 아래 두 형태는 같습니다.
+
+**webpack.config.js**
+
+```js
+export default {
+  // ...
+  optimization: {
+    minimize: true,
+    minimizeOptions: {
+      css: {
+        comments: false,
+      },
+    },
+  },
+};
+```
+
+[`mode`](/configuration/mode/)의 기본값이나 병합되는 다른 설정에서 압축을 활성화하고, 압축 방식만 조정하려는 경우 사용하세요. 정규화 후 `optimization.minimize`는 항상 불리언이므로 플러그인에서도 이 프로퍼티를 참조합니다.
 
 ## optimization.minimizer
 
@@ -577,9 +775,7 @@ export default {
   optimization: {
     minimizer: [
       (compiler) => {
-        new MinimizerPlugin({
-          /* your config */
-        }).apply(compiler);
+        new MinimizerPlugin({/* your config */}).apply(compiler);
       },
     ],
   },

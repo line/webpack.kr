@@ -471,6 +471,23 @@ T> 검증은 `getOptions`가 호출되는 곳에서 실행되므로, 설정이 �
 
 W> webpack의 [`validate`](/configuration/other-options/#validate) 옵션이 꺼져 있으면 검증을 완전히 건너뜁니다. 기본값은 `true`이지만 `production` 모드에서 [`experiments.futureDefaults`](/configuration/experiments/#experimentsfuturedefaults) 하에서는 `false`입니다 — 따라서 스키마는 개발 시간 가드이지 모든 빌드가 실행되도록 보장되는 검사가 아닙니다.
 
+<Badge text="5.113.0+" />
+
+`this.getOptions(schema, [configuration], check)`는 다음도 받습니다.
+
+- 스키마를 반환하는 함수. 스키마가 필요할 때만 로드됩니다.
+- 마지막 인수로 `npx schema-utils precompile`로 미리 컴파일한 검사 함수. 옵션이 유효하면 검사 함수만 실행되고 `ajv`는 로드되지 않으므로 로더가 더 빠르게 시작됩니다. 유효하지 않은 옵션은 이전과 같은 오류를 발생시킵니다. 검사 함수가 스키마와 더 이상 일치하지 않으면 `DEP_WEBPACK_PRE_COMPILED_SCHEMA_INVALID` 경고가 발생합니다.
+
+```js
+import check from "./options.check.js";
+import schema from "./options.json";
+
+export default function (source) {
+  const { prefix = "" } = this.getOptions(() => schema, check);
+  return prefix + source;
+}
+```
+
 ### this.getResolve
 
 ```ts

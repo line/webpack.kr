@@ -28,6 +28,7 @@ export default defineConfig([
     extends: [configs["browser/recommended-outdated-module"]],
     files: [
       "src/components/**/*.{js,jsx}",
+      "src/components/CarbonAd/useCarbonAd.mjs",
       "src/utilities/test-local-storage.js",
       "src/*.jsx",
       "src/sw.js",
@@ -37,6 +38,21 @@ export default defineConfig([
       // eslint-import-resolver-node predates `exports` maps, and react-router 8
       // is ESM only with no `main`, so the resolver cannot find it.
       "import/no-unresolved": ["error", { ignore: ["^react-router$"] }],
+    },
+  },
+  {
+    files: ["src/server.jsx"],
+    rules: {
+      // ProdAssetsManifest generates this file during the production build.
+      "import/no-unresolved": [
+        "error",
+        {
+          ignore: [
+            "^react-router$",
+            "^\\.\\./dist/prod-assets-manifest\\.json$",
+          ],
+        },
+      ],
     },
   },
   {

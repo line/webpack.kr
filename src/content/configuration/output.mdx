@@ -38,6 +38,31 @@ translators:
 
 최상위 `output` 키에는 번들, 애셋 및 webpack으로 번들링하거나 로드하는 기타 항목을 출력하는 방법과 위치를 webpack에 지시하는 옵션이 포함되어 있습니다.
 
+## output.allowOutside
+
+`boolean` `string[]`
+
+<Badge text="5.113.0+" />
+
+webpack이 [`output.path`](#outputpath) 외부에서 파일을 쓰고, 복사하고, 정리할 수 있는 위치입니다. `true`는 모든 위치를 허용하고, `false`는 허용하지 않으며, 절대 디렉터리 경로 배열은 해당 디렉터리 내부만 허용합니다.
+
+설정하지 않으면 플러그인이 `output.path` 외부로 출력하는 애셋(`../report.html`)은 계속 쓰지만, [`output.copy`](#outputcopy)와 [`output.clean`](#outputclean)은 `output.path` 내부로 제한됩니다. `../public`으로 복사하면 `output.path` 외부에 쓰려고 한다는 오류가 발생합니다. [`experiments.futureDefaults`](/configuration/experiments/#experimentsfuturedefaults)를 사용하면 기본값이 `false`이므로 외부로 출력하는 플러그인 애셋도 거부됩니다.
+
+**webpack.config.js**
+
+```js
+import path from "node:path";
+
+export default {
+  output: {
+    path: path.resolve(import.meta.dirname, "dist"),
+    // 정적 파일을 다른 앱이 제공하는 형제 디렉터리로 복사합니다.
+    allowOutside: [path.resolve(import.meta.dirname, "public")],
+    copy: [{ from: "static", to: "../public" }],
+  },
+};
+```
+
 ## output.assetModuleFilename
 
 `string = '[hash][ext][query][fragment]'` `(pathData: PathData, assetInfo?: AssetInfo) => string`
@@ -327,7 +352,21 @@ webpack.CleanPlugin.getCompilationHooks(compilation).keep.tap(
 );
 ```
 
-## `output.compareBeforeEmit`
+<Badge text="5.112.0+" />
+
+`keep`은 `{ glob }` 객체도 받습니다. `!`로 시작하는 패턴은 제외합니다.
+
+```js
+export default {
+  output: {
+    clean: {
+      keep: { glob: ["uploads/**", "!uploads/tmp/**"] },
+    },
+  },
+};
+```
+
+## output.compareBeforeEmit
 
 `boolean = true`
 
@@ -345,6 +384,8 @@ export default {
 ```
 
 ## output.copy
+
+T> `output.path` 외부로 복사하려면 [`output.allowOutside`](#outputallowoutside)에 대상 디렉터리를 지정하세요(webpack 5.113.0+).
 
 <Badge text="5.111.0+" />
 
@@ -387,17 +428,17 @@ W> 아무것도 일치하지 않는 패턴은 경고를 발생시키고, 컴파�
 
 패턴은 `from`과 아래의 옵션으로 구성됩니다.
 
-| 옵션                  | 타입                                                             | 기본값                       | 설명                                                                                                             |                                                                                               |
-| --------------------- | ---------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `context`             | `string`                                                         | 아래 참조                    | `from`이 해석되는 디렉터리이며, 복사된 경로가 구조를 유지하는 기준 디렉터리입니다.                               |                                                                                               |
-| `filename`            | `string` `(pathData: PathData, assetInfo?: AssetInfo) => string` | `'[path][base]'`             | `to` 안의 복사된 파일 이름으로, [파일 이름 템플릿](#template-strings)입니다.                                     |                                                                                               |
-| `from`                | `string` `string[]`                                              | 필수                         | 복사할 glob 또는 경로입니다. glob은 `/`로 구분하고 점 파일을 일치시키며 `*`, `**`, `?`, `[]`, `{}`를 지원합니다. |                                                                                               |
-| `globOptions`         | `object`                                                         |                              | `from`의 glob 일치 방법 — [glob 옵션](#glob-options)을 참조하세요.                                               |                                                                                               |
-| `info`                | `object` `(file: CopiedFile) => object`                          |                              | 복사된 파일의 [asset info](/api/stats/#asset-objects)로, 복사가 이미 가진 정보 위에 병합됩니다.                  |                                                                                               |
-| `preservePermissions` | `boolean`                                                        | `false`                      | 복사 시 원본 파일의 권한을 유지할지 여부입니다. Windows에서는 효과가 없습니다.                                   |                                                                                               |
-| `preserveTimestamps`  | `boolean`                                                        | `false`                      | 복사 시 쓰기 시간 대신 원본 파일의 접근 및 수정 시간을 유지할지 여부입니다.                                      |                                                                                               |
-| `to`                  | `string` `(file: CopiedFile) => string`                          | [`output.path`](#outputpath) | 파일이 복사될 디렉터리로, `output.path` 상대 경로입니다.                                                         |                                                                                               |
-| `transform`           | `(content: Buffer, absoluteFilename: string) => string \| Buffer` `object`             |                                                                                                                  | 파일을 통과하는 동안 콘텐츠를 수정합니다 — [콘텐츠 변환](#transforming-content)을 참조하세요. |
+| 옵션                  | 타입                                                                       | 기본값                       | 설명                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `context`             | `string`                                                                   | 아래 참조                    | `from`이 해석되는 디렉터리이며, 복사된 경로가 구조를 유지하는 기준 디렉터리입니다.                               |
+| `filename`            | `string` `(pathData: PathData, assetInfo?: AssetInfo) => string`           | `'[path][base]'`             | `to` 안의 복사된 파일 이름으로, [파일 이름 템플릿](#template-strings)입니다.                                     |
+| `from`                | `string` `string[]`                                                        | 필수                         | 복사할 glob 또는 경로입니다. glob은 `/`로 구분하고 점 파일을 일치시키며 `*`, `**`, `?`, `[]`, `{}`를 지원합니다. |
+| `globOptions`         | `object`                                                                   |                              | `from`의 glob 일치 방법 — [glob 옵션](#glob-options)을 참조하세요.                                               |
+| `info`                | `object` `(file: CopiedFile) => object`                                    |                              | 복사된 파일의 [asset info](/api/stats/#asset-objects)로, 복사가 이미 가진 정보 위에 병합됩니다.                  |
+| `preservePermissions` | `boolean`                                                                  | `false`                      | 복사 시 원본 파일의 권한을 유지할지 여부입니다. Windows에서는 효과가 없습니다.                                   |
+| `preserveTimestamps`  | `boolean`                                                                  | `false`                      | 복사 시 쓰기 시간 대신 원본 파일의 접근 및 수정 시간을 유지할지 여부입니다.                                      |
+| `to`                  | `string` `(file: CopiedFile) => string`                                    | [`output.path`](#outputpath) | 파일이 복사될 디렉터리로, `output.path` 상대 경로입니다.                                                         |
+| `transform`           | `(content: Buffer, absoluteFilename: string) => string \| Buffer` `object` |                              | 파일을 통과하는 동안 콘텐츠를 수정합니다 — [콘텐츠 변환](#transforming-content)을 참조하세요.                    |
 
 `context`는 기본적으로 컴파일러 [`context`](/configuration/entry-context/#context)이며, `from`이 glob이 아닐 때는 `from`이 지정하는 것으로 설정됩니다. 따라서 `from: 'static'`은 `static/` 디렉터리가 아닌 `static/` 아래의 트리를 복사합니다. 명시적으로 설정하면 패턴의 모든 `from`을 하나의 디렉터리에 뿌리를 두게 하며, 여러 glob이 공유 구조를 유지하는 방법입니다.
 
@@ -582,19 +623,19 @@ export default {
 
 아래의 substitution 항목은 webpack의 내부 [`ModuleFilenameHelpers`](https://github.com/webpack/webpack/blob/main/lib/ModuleFilenameHelpers.js)를 통해 템플릿 문자열에서 사용할 수 있습니다.
 
-| Template                 | `info` property        | Description                                                                                         |
-| ------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------- |
-| [absolute-resource-path] | `absoluteResourcePath` | The absolute filename                                                                               |
-| [all-loaders]            | `allLoaders`           | Automatic and explicit loaders and params up to the name of the first loader                        |
-| [hash]                   | `hash`                 | The hash of the module identifier                                                                   |
-| [id]                     | `moduleId`             | The module id                                                                                       |
-| [identifier]             | `identifier`           | The module identifier, which includes every loader and the query                                    |
-| [loaders]                | `loaders`              | Explicit loaders and params up to the name of the first loader                                      |
-| [query]                  | `query`                | The query of the resource, including the leading `?`, or an empty string                            |
-| [resource]               | `resource`             | The path used to resolve the file and any query params used on the first loader                     |
-| [resource-path]          | `resourcePath`         | The path used to resolve the file without any query params                                          |
-| [short-identifier]       | `shortIdentifier`      | The readable module identifier, as shown in [stats](/configuration/stats/)                          |
-| [namespace]              | `namespace`            | The modules namespace. This is usually the library name when building as a library, empty otherwise |
+| 템플릿                   | `info` 프로퍼티        | 설명                                                                                          |
+| ------------------------ | ---------------------- | --------------------------------------------------------------------------------------------- |
+| [absolute-resource-path] | `absoluteResourcePath` | 파일의 절대 경로                                                                              |
+| [all-loaders]            | `allLoaders`           | 첫 번째 로더 이름까지의 자동 및 명시적 로더와 파라미터                                        |
+| [hash]                   | `hash`                 | 모듈 식별자의 해시                                                                            |
+| [id]                     | `moduleId`             | 모듈 ID                                                                                       |
+| [identifier]             | `identifier`           | 모든 로더와 쿼리를 포함하는 모듈 식별자                                                       |
+| [loaders]                | `loaders`              | 첫 번째 로더 이름까지의 명시적 로더와 파라미터                                                |
+| [query]                  | `query`                | 맨 앞의 `?`를 포함하는 리소스 쿼리 또는 빈 문자열                                             |
+| [resource]               | `resource`             | 파일을 해석하는 데 사용한 경로와 첫 번째 로더에 사용된 쿼리 파라미터                          |
+| [resource-path]          | `resourcePath`         | 쿼리 파라미터를 제외한, 파일을 해석하는 데 사용한 경로                                        |
+| [short-identifier]       | `shortIdentifier`      | [통계](/configuration/stats/)에 표시되는 읽기 쉬운 모듈 식별자                                |
+| [namespace]              | `namespace`            | 모듈의 네임스페이스. 일반적으로 라이브러리로 빌드할 때는 라이브러리 이름이며, 그 외에는 빈 값 |
 
 함수를 사용할 때 동일한 값은 위에 나열된 프로퍼티 이름 아래 `info` 파라미터를 통해 사용할 수 있습니다. 항상 캐멀 케이스 템플릿 이름과 동일하지는 않습니다: `[id]`는 `info.moduleId`입니다.
 
@@ -989,14 +1030,14 @@ export default {
 
 표준 Node.js 인코딩 외에도 webpack은 더 짧거나 URL에 안전한 해시 값을 생성하기 위한 다음과 같은 사용자 지정 다이제스트 알고리즘을 지원합니다.
 
-- `'base64url'` - URL-safe base64 encoding (RFC 4648), recommended for filenames
-- `'base62'` - Base62 encoding (0-9, A-Z, a-z)
-- `'base58'` - Base58 encoding (Bitcoin alphabet)
-- `'base52'` - Base52 encoding (A-Z, a-z)
-- `'base49'` - Base49 encoding
-- `'base36'` - Base36 encoding (0-9, a-z)
-- `'base32'` - Base32 encoding (RFC 4648)
-- `'base26'` - Base26 encoding (a-z)
+- `'base64url'` - URL에 안전한 base64 인코딩 (RFC 4648), 파일 이름에 권장
+- `'base62'` - Base62 인코딩 (0-9, A-Z, a-z)
+- `'base58'` - Base58 인코딩 (Bitcoin 문자 집합)
+- `'base52'` - Base52 인코딩 (A-Z, a-z)
+- `'base49'` - Base49 인코딩
+- `'base36'` - Base36 인코딩 (0-9, a-z)
+- `'base32'` - Base32 인코딩 (RFC 4648)
+- `'base26'` - Base26 인코딩 (a-z)
 
 이러한 사용자 지정 인코딩은 URL 안전성을 유지하면서 파일 이름의 해시 값을 더 짧게 생성하는 데 특히 유용합니다.
 
@@ -1086,7 +1127,7 @@ T> 일반적으로 `output.hotUpdateMainFilename`을 변경할 필요가 없습�
 
 `boolean = false` `object`
 
-HTML이 아닌 각 [엔트리포인트](/concepts/entry-points/)에 대해 HTML 파일을 생성하고, 해당 엔트리포인트의 초기 JS 및 CSS 출력 청크([`dependOn`](/configuration/entry-context/#dependencies)을 통해 공유된 청크 포함)를 주입합니다. 이는 webpack 코어에 내장된 `html-webpack-plugin`의 일부로, 번들 주변에 문서를 스캐폴딩하는 부분입니다. 실험적 HTML 지원에 의존하므로 [`experiments.html`](/configuration/experiments/#experimentshtml)을 활성화하세요.
+HTML이 아닌 각 [엔트리포인트](/concepts/entry-points/)에 대해 HTML 파일을 생성하고, 해당 엔트리포인트의 초기 JS 및 CSS 출력 청크([`dependOn`](/configuration/entry-context/#dependencies)을 통해 공유된 청크 포함)를 주입합니다. 이전에는 별도의 플러그인이 필요했던 문서 골격 생성 기능이 webpack 코어에 내장된 것입니다. 5.109.0부터 기본적으로 활성화되는 내장 HTML 지원([`experiments.html`](/configuration/experiments/#experimentshtml))을 사용합니다.
 
 ```js
 // webpack.config.js
@@ -1861,7 +1902,7 @@ global.MyLibrary = _entry_return_;
 globalThis.MyLibrary = _entry_return_;
 ```
 
-T> Set [`output.globalObject`](#outputglobalobject) explicitly to pin it — `'globalThis'` is the one name every modern target agrees on, which is why the neutral target picks it.
+T> 전역 객체를 고정하려면 [`output.globalObject`](#outputglobalobject)를 명시적으로 설정하세요. `'globalThis'`는 모든 최신 타깃에서 공통으로 사용하는 이름이므로, 특정 환경에 종속되지 않는 타깃에서는 이 값을 선택합니다.
 
 ##### type: 'commonjs'
 
@@ -1926,7 +1967,7 @@ function hello(name) {
 export { hello };
 ```
 
-W> This type requires [`output.module`](#outputmodule). Every other type is written into a classic script, so `module: true` is what lets webpack emit the `export` above.
+W> 이 타입에는 [`output.module`](#outputmodule)이 필요합니다. 다른 모든 타입은 일반 스크립트로 출력되므로, webpack이 위와 같은 `export`를 출력하려면 `module: true`를 설정해야 합니다.
 
 ##### type: 'modern-module'
 
@@ -2251,6 +2292,27 @@ MyLibrary(_entry_return_);
 라이브러리에 대한 디펜던시는 [`externals`](/configuration/externals/) 설정에 의해 정의됩니다.
 
 T> `output.library.name` 및 `output.library.type`에 대한 자세한 내용은 [저자 라이브러리 가이드](/guides/author-libraries/)를 참고하세요.
+
+### output.library.entryExports
+
+<Badge text="5.112.0+" />
+
+여러 모듈로 구성된 엔트리에서 라이브러리가 어떤 모듈의 export를 노출할지 지정합니다.
+
+- 타입: `'last' | 'all'`
+- 기본값: `'last'`
+
+배열 엔트리에서 라이브러리는 일반적으로 마지막 모듈의 export만 노출합니다. `'all'`은 엔트리의 모든 모듈에서 export를 합칩니다. 두 모듈이 같은 이름을 서로 다르게 바인딩하면 `export *`처럼 경고와 함께 해당 이름을 제외합니다. [`entry.<name>.library`](/configuration/entry-context/#entry-descriptor)를 통해 엔트리별로 설정할 수도 있습니다.
+
+```js
+export default {
+  entry: ["./src/format.js", "./src/validate.js"],
+  output: {
+    filename: "utils.mjs",
+    library: { type: "module", entryExports: "all" },
+  },
+};
+```
 
 ### output.library.export
 
@@ -2814,9 +2876,9 @@ export default {
 };
 ```
 
-T> Until webpack `5.111.0` this option also required [`experiments.outputModule`](/configuration/experiments/); that experiment has been removed and `output.module` now works on its own.
+T> webpack `5.111.0` 이전에는 이 옵션에 [`experiments.outputModule`](/configuration/experiments/)도 필요했습니다. 해당 실험적 기능은 제거되었으며, 이제 `output.module`만으로 동작합니다.
 
-W> [One of the known problems](https://github.com/webpack/webpack/issues/11277#issuecomment-992565287) is that such a library can't be consumed by webpack4-based (and possibly other too) applications.
+W> [알려진 문제 중 하나](https://github.com/webpack/webpack/issues/11277#issuecomment-992565287)는 이러한 라이브러리를 webpack4 기반 애플리케이션에서 사용할 수 없다는 것입니다. 다른 애플리케이션에서도 같은 문제가 발생할 수 있습니다.
 
 ## output.path
 
@@ -2936,7 +2998,7 @@ webpack-dev-server는 `publicPath`에서 힌트를 가져 와서 출력 파일�
 
 이 파라미터의 `[fullhash]`는 컴파일의 해시로 대체됩니다. 자세한 내용은 [캐싱 가이드](/guides/caching)를 참고하세요.
 
-Examples (one of the below):
+아래 예제 중 하나를 사용할 수 있습니다.
 
 ```js
 export default {
@@ -3403,8 +3465,8 @@ WebAssembly 모듈을 로드하는 메서드를 설정하는 옵션입니다. �
 
 기본값은 다른 [`target`](/configuration/target/)의 영향을 받을 수 있습니다.
 
-- Defaults to `'fetch'` if [`target`](/configuration/target/) is set to `'web'`, `'webworker'` or `'electron-renderer'`.
-- Defaults to `'async-node'` if [`target`](/configuration/target/) is set to `'node'`, `'async-node'`, `'node-webkit'`, `'electron-main'` or `'electron-preload'`.
+- [`target`](/configuration/target/)이 `'web'`, `'webworker'` 또는 `'electron-renderer'`이면 기본값은 `'fetch'`입니다.
+- [`target`](/configuration/target/)이 `'node'`, `'async-node'`, `'node-webkit'`, `'electron-main'` 또는 `'electron-preload'`이면 기본값은 `'async-node'`입니다.
 
 ```js
 export default {
@@ -3421,7 +3483,7 @@ export default {
 
 `boolean`
 
-Fall back to non-streaming WebAssembly instantiation when streaming compilation fails because the server does not serve `.wasm` files with the `application/wasm` MIME type.
+서버가 `.wasm` 파일을 `application/wasm` MIME 타입으로 제공하지 않아 스트리밍 컴파일에 실패하면, 스트리밍을 사용하지 않는 WebAssembly 인스턴스 생성 방식으로 전환합니다.
 
 ```js
 export default {

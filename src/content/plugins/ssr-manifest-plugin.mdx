@@ -1,0 +1,104 @@
+---
+title: SSRManifestPlugin
+description: 서버 사이드 렌더링을 위해 각 소스 모듈을 필요한 클라이언트 스크립트와 스타일시트에 매핑하는 매니페스트를 출력합니다.
+group: webpack
+contributors:
+  - alexander-akait
+---
+
+<Badge text="5.112.0+" />
+
+`SSRManifestPlugin`은 클라이언트 빌드의 각 소스 모듈을 필요한 스크립트와 스타일시트(해당 모듈의 청크와 함께 로드되는 청크)에 매핑하는 JSON 매니페스트를 작성하며, 스타일시트는 캐스케이드 순서로 나열합니다. 서버 렌더러는 이를 읽어 페이지가 렌더링한 모듈에 필요한 `<link rel="modulepreload">`, `<link rel="stylesheet">`, `<script>` 태그를 출력합니다. 따라서 클라이언트는 JavaScript가 해당 리소스를 발견할 때까지 기다리지 않아도 됩니다.
+
+**webpack.config.js**
+
+```js
+import webpack from "webpack";
+
+export default {
+  target: "web",
+  output: { publicPath: "/assets/" },
+  plugins: [new webpack.SSRManifestPlugin()],
+};
+```
+
+다음 클라이언트 코드가 있으면,
+
+**src/index.js**
+
+```js
+import "./app.css";
+
+import("./page.js");
+```
+
+**src/page.js**
+
+```js
+import "./page.css";
+
+export default 1;
+```
+
+빌드는 다음을 출력합니다.
+
+**dist/ssr-manifest.json**
+
+```json
+{
+  "./src/app.css": ["/assets/main.js", "/assets/main.css"],
+  "./src/index.js": ["/assets/main.js", "/assets/main.css"],
+  "./src/page.css": ["/assets/349.js", "/assets/349.css"],
+  "./src/page.js": ["/assets/349.js", "/assets/349.css"]
+}
+```
+
+서버에서는 렌더링에 사용된 소스 모듈을 수집하고 해당 애셋을 조회합니다.
+
+```js
+import manifest from "./dist/ssr-manifest.json" with { type: "json" };
+
+function assetsFor(renderedModules) {
+  const assets = new Set();
+  for (const id of renderedModules) {
+    for (const file of manifest[id] ?? []) assets.add(file);
+  }
+  return [...assets];
+}
+
+const tags = assetsFor(["./src/page.js"])
+  .map((file) =>
+    file.endsWith(".css")
+      ? `<link rel="stylesheet" href="${file}">`
+      : `<link rel="modulepreload" href="${file}">`,
+  )
+  .join("");
+```
+
+URL은 [`output.publicPath`](/configuration/output/#outputpublicpath)를 기준으로 생성합니다. `publicPath: "auto"`이면 브라우저에서만 URL을 알 수 있으므로 플러그인은 경고를 표시하고 루트 기준 `/` URL을 씁니다.
+
+DOM 없이 서버 사이드 렌더링에서 수집한 CSS를 읽으려면 [`__webpack_css_server_styles__`](/api/module-variables/#__webpack_css_server_styles__-webpack-specific)를 참고하세요.
+
+## Options
+
+### `filename`
+
+`string = 'ssr-manifest.json'`
+
+출력할 매니페스트의 이름이며, [`output.path`](/configuration/output/#outputpath)를 기준으로 합니다.
+
+```js
+new webpack.SSRManifestPlugin({ filename: "server/manifest.json" });
+```
+
+### `context`
+
+`string`
+
+모듈 키의 상대 경로를 계산할 기준이 되는 절대 경로입니다. 기본값은 컴파일러의 [`context`](/configuration/entry-context/#context)입니다.
+
+```js
+new webpack.SSRManifestPlugin({
+  context: path.resolve(import.meta.dirname, "src"),
+});
+```

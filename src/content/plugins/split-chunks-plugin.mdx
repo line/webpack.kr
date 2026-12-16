@@ -102,6 +102,25 @@ W> webpack 5부터 `{cacheGroup}.test`에 엔트리 이름을 전달하고 `{cac
 
 기본적으로 webpack은 출처와 청크 이름을 사용하여 이름을 생성합니다(예: `vendors-main.js`). 이 옵션을 사용하면 생성된 이름에 사용할 구분 기호를 지정할 수 있습니다.
 
+### splitChunks.dedupDepth
+
+<Badge text="5.112.0+" />
+
+`number = 0`
+
+겹치는 청크 집합이 공유하는 모듈을 찾기 위해 청크 집합의 교집합을 탐색하는 횟수입니다. `0`이면 하나의 청크 집합에 속하는 모듈만 별도 청크로 분리합니다. `1`이면 `{a, b, c}`와 `{a, b, d}` 양쪽이 공유하는 모듈, 즉 `a`와 `b`가 공유하는 모듈도 하나의 청크로 분리할 수 있습니다. 탐색 횟수가 늘면 빌드 시간도 늘어납니다. 자동 이름 지정과 `minSize` / `minSizeReduction`을 사용하는 캐시 그룹만 이 후보들을 사용합니다. [`experiments.futureDefaults`](/configuration/experiments/#experimentsfuturedefaults)를 사용하면 기본값은 `1`입니다.
+
+```js
+export default {
+  optimization: {
+    splitChunks: {
+      chunks: "all",
+      dedupDepth: 1,
+    },
+  },
+};
+```
+
 ### splitChunks.chunks
 
 `'initial' | 'async' | 'all' = 'async'` `RegExp` `(chunk: Chunk) => boolean | undefined`
@@ -461,6 +480,28 @@ export default {
 모듈 계층별로 캐시 그룹에 모듈을 할당합니다.
 
 #### splitChunks.cacheGroups.test
+
+<Badge text="5.112.0+" />
+
+`test`는 `{ glob }` 객체도 받습니다. `!`로 시작하는 패턴은 제외합니다.
+
+```js
+export default {
+  optimization: {
+    splitChunks: {
+      cacheGroups: {
+        vendor: {
+          test: {
+            glob: ["**/node_modules/**", "!**/node_modules/polyfills/**"],
+          },
+          name: "vendor",
+          chunks: "all",
+        },
+      },
+    },
+  },
+};
+```
 
 #### `splitChunks.cacheGroups.{cacheGroup}.test`
 

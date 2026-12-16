@@ -173,15 +173,15 @@ W> 이것은 Warning입니다.
 
 배열, 함수, 객체, 레코드는 TypeScript 문법 그대로 작성합니다:
 
-| 의미                             | 표기법                                                  |                    |                               |
-| -------------------------------- | ------------------------------------------------------- | ------------------ | ----------------------------- |
-| 문자열 배열                      | `string[]`                                              |                    |                               |
-| 여러 유형이 혼합된 배열          | `(string \| RegExp \| ((arg: string) => string))[]` |
-| 인수가 알려진 함수               | `(compilation: Compilation, module: Module) => boolean` |                    |                               |
-| 알려진 속성을 가진 객체          | `{ prop1: string, prop2?: boolean }`                    |                    |                               |
-| 사용자 정의 키를 가진 객체       | `Record<string, string>`                                |                    |                               |
-| 하나 또는 여러 플러그인 인스턴스 | `MinimizerPlugin \| MinimizerPlugin[]` |                               |
-| 고정된 숫자 집합                 | `5 \| 15 \| 30 = 15`                      |
+| 의미                             | 표기법                                                  |
+| -------------------------------- | ------------------------------------------------------- |
+| 문자열 배열                      | `string[]`                                              |
+| 여러 유형이 혼합된 배열          | `(string \| RegExp \| ((arg: string) => string))[]`     |
+| 인수가 알려진 함수               | `(compilation: Compilation, module: Module) => boolean` |
+| 알려진 속성을 가진 객체          | `{ prop1: string, prop2?: boolean }`                    |
+| 사용자 정의 키를 가진 객체       | `Record<string, string>`                                |
+| 하나 또는 여러 플러그인 인스턴스 | `MinimizerPlugin \| MinimizerPlugin[]`                  |
+| 고정된 숫자 집합                 | `5 \| 15 \| 30 = 15`                                    |
 
 선택적 속성은 TypeScript에서 그러하듯이 `?`로 표시하고, 설명 텍스트로 기술하지 마세요.
 

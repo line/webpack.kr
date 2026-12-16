@@ -360,6 +360,32 @@ new ModuleFederationPlugin({
 
 Webpack은 기본적으로 디펜던시의 `package.json` 파일에 있는 버전을 사용합니다.
 
+##### **`include`** and **`exclude`**
+
+<Badge text="5.112.0+" />
+
+`{ version?: string, request?: RegExp | string }`
+
+공유에 참여할 모듈을 필터링합니다. `include`는 일치하는 모듈만 공유하고, `exclude`는 일치하는 모듈을 공유하지 않습니다. 제외된 모듈은 공유되지 않은 것처럼 해석하고 번들링합니다. `version`은 모듈 버전과 비교합니다(소비하는 모듈은 폴백을 통해 비교하므로 `import: false`이면 효과가 없습니다). `request`는 `/`로 끝나는 키 아래에서 요청의 나머지 부분과 비교합니다.
+
+```js
+import webpack from "webpack";
+
+export default {
+  plugins: [
+    new webpack.container.ModuleFederationPlugin({
+      name: "shop",
+      shared: {
+        // 설치된 버전이 ^8.3.2를 만족하는 경우에만 uuid를 공유합니다.
+        uuid: { requiredVersion: "^8.3.2", include: { version: "^8.3.2" } },
+        // lodash/fp/*를 제외한 lodash/* 하위 경로의 import를 공유합니다.
+        "lodash/": { exclude: { request: /^fp\// } },
+      },
+    }),
+  ],
+};
+```
+
 #### **Additional examples**
 
 ```js

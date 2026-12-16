@@ -336,6 +336,16 @@ export { default as ButtonGroup } from "./ButtonGroup";
 
 모듈의 연결에도 적용됩니다. 따라서 이 4개의 모듈과 엔트리 모듈(그리고 아마도 좀 더 많은 의존성)을 연결할 수 있습니다. **결국 `index.js`에는 생성되는 코드가 없습니다.**
 
+<Badge text="5.113.0+" />
+
+CommonJS 모듈도 적용 대상입니다. 최상위에서 `exports.x`, `module.exports`, `Object.defineProperty(exports, …)`에 순수한 값만 할당하고, 사이드 이펙트가 없는 모듈만 `require()`하는 모듈은 자체적으로도 사이드 이펙트가 없는 것으로 처리됩니다. 따라서 export를 사용하는 곳이 없으면 `sideEffects` 플래그 없이도 제거됩니다.
+
+```js
+// constants.js — 읽는 곳이 없으면 제거됩니다.
+exports.API_URL = "/api";
+exports.TIMEOUT = 5000;
+```
+
 ## Full Example: Understanding Side Effects with CSS Files
 
 `sideEffects` 플래그의 영향을 더 잘 이해하기 위해 CSS 에셋이 포함된 npm 패키지의 전체 예제와 트리 셰이킹 중에 이러한 에셋이 어떻게 영향을 받을 수 있는지 살펴보겠습니다. "awesome-ui"라는 가상의 UI 컴포넌트 라이브러리를 만들어 보겠습니다.

@@ -286,15 +286,15 @@ W> 다중 설정은 기본적으로 **병렬로 실행됩니다**(`parallelism: 
 
 `MultiCompiler`는 child compiler의 hook을 하나로 노출하므로 plugin이 각 child 대신 전체 집합을 tap할 수 있습니다.
 
-| Hook                | 타입                                    | 설명                                                                                                                                   |                                                          |
-| ------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `done`              | `SyncHook<[MultiStats, Compiler[]]>`    | 모든 child compilation이 끝나면 한 번 호출됩니다. 집계 훅으로, `MultiHook`이 아닙니다.                                                 |                                                          |
-| `shutdown`          | `AsyncSeriesHook<[]>`                   | <Badge text="5.110.0+" /> 컴파일러가 종료될 때 호출됩니다. children의 `shutdown` 훅에 대한 `MultiHook`으로, 탭은 인수를 받지 않습니다. |                                                          |
-| `invalid`           | `SyncHook<[string \| null, number]>`                                                                                                                        | 감시 중인 파일이 child 중 하나에서 변경될 때 호출됩니다. |
-| `run`               | `AsyncSeriesHook<[Compiler]>`           | child가 non-watch 빌드를 시작하기 전에 호출됩니다.                                                                                     |                                                          |
-| `watchRun`          | `AsyncSeriesHook<[Compiler]>`           | child가 watch 빌드를 시작하기 전에 호출됩니다.                                                                                         |                                                          |
-| `watchClose`        | `SyncHook<[]>`                          | watching이 중지되면 호출됩니다.                                                                                                        |                                                          |
-| `infrastructureLog` | `SyncBailHook<[string, string, any[]]>` | 모든 child의 infrastructure logging입니다.                                                                                             |                                                          |
+| 훅                  | 타입                                        | 설명                                                                                                                               |
+| ------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `done`              | `AsyncSeriesHook<[MultiStats, Compiler[]]>` | 모든 자식 컴파일이 완료되면 호출됩니다. `MultiHook`이 아닌 집계 훅입니다. webpack 5.113.0 이전에는 `SyncHook`이었습니다.           |
+| `shutdown`          | `AsyncSeriesHook<[]>`                       | <Badge text="5.110.0+" /> 컴파일러가 종료될 때 호출됩니다. 자식의 `shutdown` 훅을 묶은 `MultiHook`이며, 탭은 인수를 받지 않습니다. |
+| `invalid`           | `SyncHook<[string \| null, number]>`        | 자식 중 하나에서 감시 중인 파일이 변경되면 호출됩니다.                                                                             |
+| `run`               | `AsyncSeriesHook<[Compiler]>`               | 자식이 감시 모드가 아닌 빌드를 시작하기 전에 호출됩니다.                                                                           |
+| `watchRun`          | `AsyncSeriesHook<[Compiler]>`               | 자식이 감시 모드 빌드를 시작하기 전에 호출됩니다.                                                                                  |
+| `watchClose`        | `SyncHook<[]>`                              | 감시가 중지되면 호출됩니다.                                                                                                        |
+| `infrastructureLog` | `SyncBailHook<[string, string, any[]]>`     | 모든 자식의 인프라 로깅을 처리합니다.                                                                                              |
 
 webpack 5.110.0부터 `done` hook에는 실제 빌드가 실행된 compiler도 설정 순서대로 전달됩니다. watch mode에서 변경은 일반적으로 일부 child만 무효화하고 나머지는 이전 stats를 보고하므로 plugin은 이를 통해 새 항목을 구분할 수 있습니다.
 
@@ -310,7 +310,24 @@ compiler.hooks.done.tap("MyPlugin", (multiStats, changedCompilers) => {
 });
 ```
 
-첫 빌드에서는 모든 child가 변경된 것으로 보고됩니다. 같은 릴리스에 추가된 `shutdown`을 사용하면 각 child의 [`shutdown`](/api/compiler-hooks/#shutdown)을 tap하지 않고 전체 집합에서 한 번 리소스를 해제할 수 있습니다.
+<Badge text="5.113.0+" />
+
+`done`은 `AsyncSeriesHook`이므로 탭에서 애셋 업로드나 보고서 작성 같은 비동기 작업을 `run()` 또는 `watch()` 콜백이 호출되기 전에 완료할 수 있으며, 오류도 해당 콜백으로 전달됩니다.
+
+```js
+compiler.hooks.done.tapPromise(
+  "Upload",
+  async (multiStats, changedCompilers) => {
+    await upload(changedCompilers.map((child) => child.outputPath));
+  },
+);
+```
+
+`tap`은 계속 사용할 수 있습니다. `compiler.hooks.done.call()`을 직접 호출하는 방식은 더 이상 사용되지 않습니다(`DEP_WEBPACK_MULTI_COMPILER_DONE_CALL`). `callAsync()` 또는 `promise()`를 사용하세요.
+
+설정에서 [설정 배열의 `plugins`](/configuration/configuration-types/#plugins)를 지정하면 `MultiCompiler` 자체에도 플러그인을 적용할 수 있습니다.
+
+첫 번째 빌드에서는 모든 자식이 변경된 것으로 보고됩니다. 같은 릴리스에서 추가된 `shutdown`을 사용하면 각 자식의 [`shutdown`](/api/compiler-hooks/#shutdown)을 탭하는 대신 전체 컴파일러의 리소스를 한 번에 해제할 수 있습니다.
 
 ## Error Handling
 
