@@ -623,19 +623,19 @@ export default {
 
 아래의 substitution 항목은 webpack의 내부 [`ModuleFilenameHelpers`](https://github.com/webpack/webpack/blob/main/lib/ModuleFilenameHelpers.js)를 통해 템플릿 문자열에서 사용할 수 있습니다.
 
-| Template                 | `info` property        | Description                                                                                         |
-| ------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------- |
-| [absolute-resource-path] | `absoluteResourcePath` | The absolute filename                                                                               |
-| [all-loaders]            | `allLoaders`           | Automatic and explicit loaders and params up to the name of the first loader                        |
-| [hash]                   | `hash`                 | The hash of the module identifier                                                                   |
-| [id]                     | `moduleId`             | The module id                                                                                       |
-| [identifier]             | `identifier`           | The module identifier, which includes every loader and the query                                    |
-| [loaders]                | `loaders`              | Explicit loaders and params up to the name of the first loader                                      |
-| [query]                  | `query`                | The query of the resource, including the leading `?`, or an empty string                            |
-| [resource]               | `resource`             | The path used to resolve the file and any query params used on the first loader                     |
-| [resource-path]          | `resourcePath`         | The path used to resolve the file without any query params                                          |
-| [short-identifier]       | `shortIdentifier`      | The readable module identifier, as shown in [stats](/configuration/stats/)                          |
-| [namespace]              | `namespace`            | The modules namespace. This is usually the library name when building as a library, empty otherwise |
+| 템플릿                   | `info` 프로퍼티        | 설명                                                                                          |
+| ------------------------ | ---------------------- | --------------------------------------------------------------------------------------------- |
+| [absolute-resource-path] | `absoluteResourcePath` | 파일의 절대 경로                                                                              |
+| [all-loaders]            | `allLoaders`           | 첫 번째 로더 이름까지의 자동 및 명시적 로더와 파라미터                                        |
+| [hash]                   | `hash`                 | 모듈 식별자의 해시                                                                            |
+| [id]                     | `moduleId`             | 모듈 ID                                                                                       |
+| [identifier]             | `identifier`           | 모든 로더와 쿼리를 포함하는 모듈 식별자                                                       |
+| [loaders]                | `loaders`              | 첫 번째 로더 이름까지의 명시적 로더와 파라미터                                                |
+| [query]                  | `query`                | 맨 앞의 `?`를 포함하는 리소스 쿼리 또는 빈 문자열                                             |
+| [resource]               | `resource`             | 파일을 해석하는 데 사용한 경로와 첫 번째 로더에 사용된 쿼리 파라미터                          |
+| [resource-path]          | `resourcePath`         | 쿼리 파라미터를 제외한, 파일을 해석하는 데 사용한 경로                                        |
+| [short-identifier]       | `shortIdentifier`      | [통계](/configuration/stats/)에 표시되는 읽기 쉬운 모듈 식별자                                |
+| [namespace]              | `namespace`            | 모듈의 네임스페이스. 일반적으로 라이브러리로 빌드할 때는 라이브러리 이름이며, 그 외에는 빈 값 |
 
 함수를 사용할 때 동일한 값은 위에 나열된 프로퍼티 이름 아래 `info` 파라미터를 통해 사용할 수 있습니다. 항상 캐멀 케이스 템플릿 이름과 동일하지는 않습니다: `[id]`는 `info.moduleId`입니다.
 
@@ -1030,14 +1030,14 @@ export default {
 
 표준 Node.js 인코딩 외에도 webpack은 더 짧거나 URL에 안전한 해시 값을 생성하기 위한 다음과 같은 사용자 지정 다이제스트 알고리즘을 지원합니다.
 
-- `'base64url'` - URL-safe base64 encoding (RFC 4648), recommended for filenames
-- `'base62'` - Base62 encoding (0-9, A-Z, a-z)
-- `'base58'` - Base58 encoding (Bitcoin alphabet)
-- `'base52'` - Base52 encoding (A-Z, a-z)
-- `'base49'` - Base49 encoding
-- `'base36'` - Base36 encoding (0-9, a-z)
-- `'base32'` - Base32 encoding (RFC 4648)
-- `'base26'` - Base26 encoding (a-z)
+- `'base64url'` - URL에 안전한 base64 인코딩 (RFC 4648), 파일 이름에 권장
+- `'base62'` - Base62 인코딩 (0-9, A-Z, a-z)
+- `'base58'` - Base58 인코딩 (Bitcoin 문자 집합)
+- `'base52'` - Base52 인코딩 (A-Z, a-z)
+- `'base49'` - Base49 인코딩
+- `'base36'` - Base36 인코딩 (0-9, a-z)
+- `'base32'` - Base32 인코딩 (RFC 4648)
+- `'base26'` - Base26 인코딩 (a-z)
 
 이러한 사용자 지정 인코딩은 URL 안전성을 유지하면서 파일 이름의 해시 값을 더 짧게 생성하는 데 특히 유용합니다.
 
@@ -1902,7 +1902,7 @@ global.MyLibrary = _entry_return_;
 globalThis.MyLibrary = _entry_return_;
 ```
 
-T> Set [`output.globalObject`](#outputglobalobject) explicitly to pin it — `'globalThis'` is the one name every modern target agrees on, which is why the neutral target picks it.
+T> 전역 객체를 고정하려면 [`output.globalObject`](#outputglobalobject)를 명시적으로 설정하세요. `'globalThis'`는 모든 최신 타깃에서 공통으로 사용하는 이름이므로, 특정 환경에 종속되지 않는 타깃에서는 이 값을 선택합니다.
 
 ##### type: 'commonjs'
 
@@ -1967,7 +1967,7 @@ function hello(name) {
 export { hello };
 ```
 
-W> This type requires [`output.module`](#outputmodule). Every other type is written into a classic script, so `module: true` is what lets webpack emit the `export` above.
+W> 이 타입에는 [`output.module`](#outputmodule)이 필요합니다. 다른 모든 타입은 일반 스크립트로 출력되므로, webpack이 위와 같은 `export`를 출력하려면 `module: true`를 설정해야 합니다.
 
 ##### type: 'modern-module'
 
@@ -2876,9 +2876,9 @@ export default {
 };
 ```
 
-T> Until webpack `5.111.0` this option also required [`experiments.outputModule`](/configuration/experiments/); that experiment has been removed and `output.module` now works on its own.
+T> webpack `5.111.0` 이전에는 이 옵션에 [`experiments.outputModule`](/configuration/experiments/)도 필요했습니다. 해당 실험적 기능은 제거되었으며, 이제 `output.module`만으로 동작합니다.
 
-W> [One of the known problems](https://github.com/webpack/webpack/issues/11277#issuecomment-992565287) is that such a library can't be consumed by webpack4-based (and possibly other too) applications.
+W> [알려진 문제 중 하나](https://github.com/webpack/webpack/issues/11277#issuecomment-992565287)는 이러한 라이브러리를 webpack4 기반 애플리케이션에서 사용할 수 없다는 것입니다. 다른 애플리케이션에서도 같은 문제가 발생할 수 있습니다.
 
 ## output.path
 
@@ -2998,7 +2998,7 @@ webpack-dev-server는 `publicPath`에서 힌트를 가져 와서 출력 파일�
 
 이 파라미터의 `[fullhash]`는 컴파일의 해시로 대체됩니다. 자세한 내용은 [캐싱 가이드](/guides/caching)를 참고하세요.
 
-Examples (one of the below):
+아래 예제 중 하나를 사용할 수 있습니다.
 
 ```js
 export default {
@@ -3465,8 +3465,8 @@ WebAssembly 모듈을 로드하는 메서드를 설정하는 옵션입니다. �
 
 기본값은 다른 [`target`](/configuration/target/)의 영향을 받을 수 있습니다.
 
-- Defaults to `'fetch'` if [`target`](/configuration/target/) is set to `'web'`, `'webworker'` or `'electron-renderer'`.
-- Defaults to `'async-node'` if [`target`](/configuration/target/) is set to `'node'`, `'async-node'`, `'node-webkit'`, `'electron-main'` or `'electron-preload'`.
+- [`target`](/configuration/target/)이 `'web'`, `'webworker'` 또는 `'electron-renderer'`이면 기본값은 `'fetch'`입니다.
+- [`target`](/configuration/target/)이 `'node'`, `'async-node'`, `'node-webkit'`, `'electron-main'` 또는 `'electron-preload'`이면 기본값은 `'async-node'`입니다.
 
 ```js
 export default {
@@ -3483,7 +3483,7 @@ export default {
 
 `boolean`
 
-Fall back to non-streaming WebAssembly instantiation when streaming compilation fails because the server does not serve `.wasm` files with the `application/wasm` MIME type.
+서버가 `.wasm` 파일을 `application/wasm` MIME 타입으로 제공하지 않아 스트리밍 컴파일에 실패하면, 스트리밍을 사용하지 않는 WebAssembly 인스턴스 생성 방식으로 전환합니다.
 
 ```js
 export default {

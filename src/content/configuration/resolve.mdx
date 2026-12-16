@@ -188,7 +188,7 @@ W> `resolve.alias`는 다른 모듈보다 우선하여 해석됩니다.
 
 W> [`null-loader`](https://github.com/webpack-contrib/null-loader)는 webpack 5에서 더 이상 사용되지 않습니다. `alias: { xyz$: false }`나 절대경로 `alias: {[path.resolve(__dirname, './path/to/module')]: false }`를 사용하세요.
 
-W> `string[]` values are supported since webpack 5.
+W> webpack 5부터 `string[]` 값을 지원합니다.
 
 ```js
 import path from "node:path";
@@ -251,13 +251,13 @@ export default {
 
 webpack은 자신이 알고 있는 디펜던시 타입에 대한 기본값을 제공하므로, 같은 요청에 대해 `import`와 `require()`가 다르게 해석될 수 있습니다. `'...'`는 `byDependency` 외부에서 설정된 값을 의미합니다.
 
-| Dependency type                                     | Defaults                                                                                                                                                  |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `esm`, `wasm`, `loaderImport`                       | `conditionNames: ['import', 'module-sync', 'module', '...']`, `mainFields: ['browser', 'module', '...']` on web targets and `['module', '...']` elsewhere |
-| `commonjs`, `amd`, `loader`, `unknown`, `undefined` | the same, with `conditionNames: ['require', 'module-sync', 'module', '...']`                                                                              |
-| `worker`                                            | as `esm`, with `'worker'` prepended to `conditionNames` and `preferRelative: true`                                                                        |
-| `url`                                               | `preferRelative: true`                                                                                                                                    |
-| `css-import`                                        | `conditionNames: ['webpack', <mode>, 'style']`, `mainFields: ['style', '...']`, `mainFiles: []`, `extensions: ['.css']`, `preferRelative: true`           |
+| 의존성 타입                                         | 기본값                                                                                                                                                |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `esm`, `wasm`, `loaderImport`                       | `conditionNames: ['import', 'module-sync', 'module', '...']`, 웹 타깃에서는 `mainFields: ['browser', 'module', '...']`, 그 외에는 `['module', '...']` |
+| `commonjs`, `amd`, `loader`, `unknown`, `undefined` | 위와 같지만 `conditionNames: ['require', 'module-sync', 'module', '...']` 사용                                                                        |
+| `worker`                                            | `esm`과 같지만 `conditionNames` 앞에 `'worker'`를 추가하고 `preferRelative: true` 사용                                                                |
+| `url`                                               | `preferRelative: true`                                                                                                                                |
+| `css-import`                                        | `conditionNames: ['webpack', <mode>, 'style']`, `mainFields: ['style', '...']`, `mainFiles: []`, `extensions: ['.css']`, `preferRelative: true`       |
 
 CSS에서 `mainFiles: []`는 의도적인 설정입니다. CSS `@import`는 디렉터리를 메인 파일로 해석하지 않으므로, 전체 경로를 직접 작성해야 합니다.
 

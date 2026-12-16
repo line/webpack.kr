@@ -1203,7 +1203,7 @@ const x = require(/* webpackIgnore: true */ "x");
   };
   ```
 
-- Example - preserve custom `import.meta` properties without enabling `output.module`:
+- 예시 - `output.module`을 활성화하지 않고 커스텀 `import.meta` 프로퍼티를 유지합니다.
 
   ```js
   // webpack.config.js
@@ -1218,7 +1218,7 @@ const x = require(/* webpackIgnore: true */ "x");
   };
   ```
 
-  With this configuration, custom properties on `import.meta` set by the build tool or runtime are preserved in the generated output:
+  이 설정을 사용하면 빌드 도구나 런타임이 `import.meta`에 설정한 커스텀 프로퍼티가 생성된 출력에 유지됩니다.
 
   ```js
   // import.meta.customProp은 외부에서 설정됩니다(예: build tool 또는 runtime).
@@ -3326,9 +3326,9 @@ T> `ContextReplacementPlugin`을 사용하여 개별 종속성에 대한 값을 
 
 다음은 몇 가지 사용 사례입니다.
 
-- Warn for dynamic dependencies: `wrappedContextCritical: true`.
-- `require(expr)` should include the whole directory: `exprContextRegExp: /^\.\//`
-- `require('./templates/' + expr)` should not include subdirectories by default: `wrappedContextRecursive: false`
-- Set the inner regular expression for partial dynamic dependencies: `wrappedContextRegExp: /\.\*/`
+- 동적 의존성에 대해 경고합니다: `wrappedContextCritical: true`.
+- `require(expr)`가 전체 디렉터리를 포함하도록 합니다: `exprContextRegExp: /^\.\//`
+- `require('./templates/' + expr)`가 기본적으로 하위 디렉터리를 포함하지 않도록 합니다: `wrappedContextRecursive: false`
+- 부분적으로 동적인 의존성의 동적 부분에 적용할 정규 표현식을 설정합니다: `wrappedContextRegExp: /\.\*/`
 
 W> `module`에 직접 설정하는 것 — `module.exprContextCritical` 등 — 은 deprecated입니다. 각 옵션은 동일한 이름으로 `module.parser.javascript` 아래로 이동되어 `module.exprContextRegExp`는 `module.parser.javascript.exprContextRegExp`가 됩니다. `module.strictExportPresence`도 동일하게 이동되었으며, [`exportsPresence`](#moduleparserjavascriptexportspresence)로 대체되어 deprecated입니다. `module.strictThisContextOnImports`는 [`module.parser.javascript.strictThisContextOnImports`](#moduleparserjavascriptstrictthiscontextonimports)가 되었습니다.

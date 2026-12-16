@@ -41,6 +41,21 @@ export default defineConfig([
     },
   },
   {
+    files: ["src/server.jsx"],
+    rules: {
+      // ProdAssetsManifest generates this file during the production build.
+      "import/no-unresolved": [
+        "error",
+        {
+          ignore: [
+            "^react-router$",
+            "^\\.\\./dist/prod-assets-manifest\\.json$",
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["cypress/**/*.js"],
     extends: [cypressPlugin.configs.recommended],
     languageOptions: {

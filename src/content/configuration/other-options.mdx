@@ -179,7 +179,7 @@ T> webpack은 `loader`에 정의된 모든 속성을 로더 컨텍스트에 복�
 
 설정의 이름입니다. 여러 설정을 로드할 때 사용됩니다.
 
-This is especially useful when exporting an array of configurations. webpack uses `name` to identify each config in logs and stats output.
+설정 배열을 내보낼 때 특히 유용합니다. webpack은 로그와 통계 출력에서 `name`으로 각 설정을 구분합니다.
 
 **webpack.config.js**
 
@@ -190,7 +190,7 @@ export default {
 };
 ```
 
-For multi-configuration builds:
+여러 설정을 사용하는 빌드의 예제입니다.
 
 ```js
 export default [
@@ -213,7 +213,7 @@ export default [
 
 병렬 처리되는 모듈의 수를 제한하세요. 성능을 미세하게 조정하거나 보다 안정적인 프로파일링 결과를 얻는 경우 사용할 수 있습니다.
 
-Lower values reduce concurrent work and memory pressure, but may increase total build time. Higher values can improve throughput on powerful machines.
+값을 낮추면 동시 작업과 메모리 부담이 줄어들지만 전체 빌드 시간이 늘어날 수 있습니다. 성능이 좋은 시스템에서는 값을 높이면 처리량이 향상될 수 있습니다.
 
 **webpack.config.js**
 
@@ -224,10 +224,10 @@ export default {
 };
 ```
 
-Use cases:
+사용 사례입니다.
 
-- Reduce `parallelism` when builds hit memory limits (for example in constrained CI runners).
-- Increase it when you have enough CPU and memory and want to maximize build throughput.
+- 리소스가 제한된 CI 실행 환경처럼 빌드가 메모리 한도에 도달하는 경우에는 `parallelism`을 낮추세요.
+- CPU와 메모리가 충분하고 빌드 처리량을 최대화하려면 값을 높이세요.
 
 ## profile
 
@@ -252,7 +252,7 @@ T> 정확한 빌드 시간을 얻으려면 `profile: true`와 `parallelism: 1`�
 
 마지막 레코드 세트를 읽을 파일을 지정하세요. 레코드 파일의 이름을 바꾸는 데 사용할 수 있습니다. 아래 예제를 참고하세요.
 
-When this option is set, webpack reads previously generated records from this path and uses them as input for stable module/chunk id tracking.
+이 옵션을 설정하면 webpack은 이 경로에서 이전에 생성된 레코드를 읽고, 모듈/청크 ID를 안정적으로 추적하기 위한 입력으로 사용합니다.
 
 **webpack.config.js**
 

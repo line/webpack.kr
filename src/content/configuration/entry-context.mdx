@@ -209,7 +209,7 @@ export default {
 
 ### Polyfills in an entry
 
-The array form is also how polyfills are loaded, because the order of an entry array is the order the files run in. Anything a polyfill repairs has to be repaired before the application touches it, so the polyfill goes first:
+엔트리 배열에 나열된 순서대로 파일이 실행되므로, 폴리필을 로드할 때도 배열 형식을 사용합니다. 폴리필이 보완하는 기능은 애플리케이션이 사용하기 전에 준비되어야 하므로 폴리필을 먼저 배치합니다.
 
 ```js
 export default {
@@ -220,9 +220,9 @@ export default {
 };
 ```
 
-W> Importing all of `core-js/stable` ships every polyfill regardless of what the code uses or what the browsers need — 637 modules, 215 KB minified and 71 KB gzipped with core-js 3.50. Prefer `@babel/preset-env` with [`useBuiltIns: 'usage'`](https://babeljs.io/docs/babel-preset-env#usebuiltins) and a [browserslist](https://github.com/browserslist/browserslist) query, which imports only the polyfills your source actually reaches and your targets actually lack.
+W> `core-js/stable` 전체를 가져오면 코드에서 사용하거나 브라우저에 필요한 기능과 관계없이 모든 폴리필이 포함됩니다. core-js 3.50 기준으로 모듈 637개이며, 압축 시 215 KB, gzip 압축 시 71 KB입니다. `@babel/preset-env`에 [`useBuiltIns: 'usage'`](https://babeljs.io/docs/babel-preset-env#usebuiltins)와 [browserslist](https://github.com/browserslist/browserslist) 쿼리를 함께 사용하는 것을 권장합니다. 이렇게 하면 소스에서 실제로 사용하고 타깃에서 지원하지 않는 기능의 폴리필만 가져옵니다.
 
-See [Loading Polyfills](/guides/shimming/#loading-polyfills) for when a separate polyfill entry is worth the extra request, and [Serving a smaller polyfill to modern browsers](/guides/shimming/#serving-a-smaller-polyfill-to-modern-browsers) for building the same source twice so modern browsers download less.
+추가 요청이 발생하더라도 별도의 폴리필 엔트리를 사용하는 것이 유용한 경우는 [Loading Polyfills](/guides/shimming/#loading-polyfills)를 참고하세요. 같은 소스를 두 번 빌드하여 최신 브라우저의 다운로드 크기를 줄이는 방법은 [Serving a smaller polyfill to modern browsers](/guides/shimming/#serving-a-smaller-polyfill-to-modern-browsers)를 참고하세요.
 
 ### Dynamic entry
 
